@@ -36,7 +36,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 <div id="problem"></div><p id="problem-note" class="muted small" role="status"></p>
 <div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat</button></div><p id="feedback" aria-live="polite"></p></details></div>
 </section>
-<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
+<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div class="actions" role="group" aria-label="Způsob řešení"><button type="button" class="view-button" id="solution-pieces" aria-pressed="true">Po veličinách</button><button type="button" class="view-button" id="solution-formula" aria-pressed="false">Odvození jednoho vzorce</button></div><label class="auto-option"><input id="solution-steps" type="checkbox" checked> Ukázat úpravy po krocích</label><div id="solution"></div></details></section>
 <section class="panel" aria-labelledby="constants-title"><h2 id="constants-title">Konstanty</h2><div id="constant-values"></div></section>
 <section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><div id="formula-list" class="formula-grid"></div></section>
 </div></div></main>
@@ -100,6 +100,38 @@ function direct(mode, values, goal){
  }
  return null;
 }
+
+function route(mode,given,k){
+ const known=new Set([...given,...Object.keys(constants(mode))]), selected=shortest(mode,given,k);
+ const row=r=>[[r.out,1],...Object.entries(r.factors).map(([v,p])=>[v,-p])];
+ const power=(r,x)=>row(r).find(([v])=>v===x)?.[1]||0;
+ const isolate=(r,x)=>row(r).filter(([v])=>v!==x).map(([v,p])=>[v,-p/power(r,x)]);
+ function merge(terms){
+  const reduced={};for(const [v,p] of terms)reduced[v]=(reduced[v]||0)+p;
+  return Object.entries(reduced).filter(([,p])=>Math.abs(p)>1e-8);
+ }
+ function substitute(expr,open,steps){
+  const todo=expr.filter(([v])=>!known.has(v));
+  if(!todo.length)return {steps,terms:expr};
+  for(const [x,p] of todo){
+   for(const r of open)if(power(r,x)){
+    const parts=isolate(r,x);
+    const expanded=expr.flatMap(([v,a])=>v===x?parts.map(([z,b])=>[z,b*a]):[[v,a]]);
+    const reduced=merge(expanded);
+    if(reduced.some(([v])=>v===k))continue;
+    const solved=substitute(reduced,open.filter(t=>r!==t),[...steps,{x,r,expanded,reduced}]);
+    if(solved)return solved;
+   }
+  }
+  return null;
+ }
+ for(const r of selected)if(power(r,k)){
+  const solved=substitute(isolate(r,k),selected.filter(z=>z!==r),[]);
+  if(solved)return {r,...solved};
+ }
+ return null;
+}
+
 function derive(mode, given, targets){
  const current={...constants(mode),...given},out=[],pending=[...targets];
  while(pending.length){
@@ -211,7 +243,7 @@ function scenario(mode,i,j,known){
  const chosen=pool[seed%pool.length]||candidates[0];
  return {intro,substance,kind,edition:chosen.edition,reference:chosen.reference};
 }
-return {A,B,names,labels,model,relations,constants,selectable,precision,basis,determined,allValues,shortest,derive,bank,units,alt,defaultSets,fmt,scenario};
+return {A,B,names,labels,model,relations,constants,selectable,precision,basis,determined,allValues,shortest,route,derive,bank,units,alt,defaultSets,fmt,scenario};
 })();
 if(typeof module!=='undefined')module.exports=Mol;
 </script>
@@ -307,31 +339,101 @@ function storyFor(given,wants){
  const question=wants.length?' Vypočítej '+niceList(wants.map(k=>acc[k]))+'.':'';
  return story+(entries.length?' '+entries.join(' '):'')+question;
 }
-function expression(step, values){
- const join=x=>x.map(([k])=>values?raw`\left(${val(values[k],k,k==='A'?9:5)}\right)`:char(k)).join(raw`\cdot `);
- const top=join(step.terms.filter(([,p])=>p>0)),bottom=join(step.terms.filter(([,p])=>p<0));
- const terms=bottom?raw`\frac{${top||'1'}}{${bottom}}`:top;
- if(C.precision(step.coef,1))return terms;
- // Show actual constants rather than the collapsed number for the only fused coefficients.
- if(C.precision(step.coef,C.A))return raw`N_A\cdot `+terms;
- if(C.precision(step.coef,1/C.A))return raw`\frac1{N_A}\cdot `+terms;
- if(C.precision(step.coef,C.B))return raw`V_m\cdot `+terms;
- if(C.precision(step.coef,1/C.B))return raw`\frac1{V_m}\cdot `+terms;
- if(C.precision(step.coef,C.B/C.A))return raw`\frac{V_m}{N_A}\cdot `+terms;
- if(C.precision(step.coef,C.A/C.B))return raw`\frac{N_A}{V_m}\cdot `+terms;
- return formatNumber(step.coef,5,true)+raw`\cdot `+terms;
+let solutionMode='pieces';
+const slash=String.fromCharCode(92),times=slash+'cdot ',inline=x=>slash+'('+x+slash+')';
+const fraction=(a,b)=>slash+'frac{'+a+'}{'+b+'}';
+function report(x,k,mid=false){
+ const sci=k==='N'||x>=1e7||x<.0001;
+ let exponent=sci?Math.floor(Math.log10(x)):0;
+ let factor=10**exponent,v=x/factor;
+ const places=y=>mid?Math.max(3,3-Math.floor(Math.log10(y))):Math.max(1,1-Math.floor(Math.log10(y)));
+ const round=(y,p)=>{const a=10**p,z=y*a;return Math.round(z+Number.EPSILON*Math.max(1,z)*2)/a;};
+ let p=places(v),n=round(v,p);
+ if(sci&&n>=10){exponent++;factor*=10;v=x/factor;p=places(v);n=round(v,p);}
+ const m=n.toFixed(p).replace('.','{,}');
+ return {text:sci?m+times+'10^{'+exponent+'}':m,value:n*factor};
+}
+function formatted(x,k,u,mid=false){
+ return report(x,k,mid).text+(u?slash+';'+U(u):'');
+}
+function reportValue(x,k,mid=false){
+ return formatted(x,k,unit(k),mid);
+}
+function powerText(k,p,render){
+ const a=render(k);
+ return Math.abs(Math.abs(p)-1)<1e-8?a:a+'^{'+fmt(Math.abs(p),5).replace(',','{,}')+'}';
+}
+function flat(terms,render=char){
+ const join=x=>x.map(([k,p])=>powerText(k,p,render)).join(times);
+ const top=join(terms.filter(([,p])=>p>1e-8)),bottom=join(terms.filter(([,p])=>p< -1e-8));
+ return bottom?fraction(top||'1',bottom):top||'1';
+}
+function relationSide(r){return r.factors.r?{left:'r',terms:[['m',1],['V',-1]]}:{left:r.out,terms:Object.entries(r.factors)};}
+function note(text,math){return '<p>'+text+'</p>'+eq(math);}
+function isolatePart(r,k){
+ const {left,terms}=relationSide(r);
+ const original=char(left)+'='+flat(terms);
+ if(k===left)return {terms,final:original,html:note('Použijeme vztah:',original)};
+ const denominator=terms.filter(([,p])=>p<0);
+ const numerator=terms.filter(([,p])=>p>0);
+ const multiply=denominator.length?note('Obě strany vynásobíme výrazem '+inline(flat(denominator.map(([x,p])=>[x,-p])))+':',flat([[left,1],...denominator.map(([x,p])=>[x,-p])])+'='+flat(numerator)):'';
+ const inNumerator=numerator.some(([x])=>x===k);
+ const divisor=inNumerator?numerator.filter(([x])=>x!==k):[[left,1],...denominator.filter(([x])=>x!==k).map(([x,p])=>[x,-p])];
+ const result=inNumerator?[[left,1],...denominator.map(([x,p])=>[x,-p]),...divisor.map(([x,p])=>[x,-p])]:[...numerator,...divisor.map(([x,p])=>[x,-p])];
+ const final=char(k)+'='+flat(result);
+ let html=note('Použijeme vztah:',original)+multiply;
+ if(divisor.length)html+=note('Obě strany vydělíme výrazem '+inline(flat(divisor))+'. Hledanou veličinu zapíšeme vlevo:',final);
+ else html+=note('Hledanou veličinu zapíšeme vlevo:',final);
+ return {terms:result,final,html};
+}
+function explainRoute(path,k){
+ const first=isolatePart(path.r,k);
+ if(!$('solution-steps').checked)return note('Výsledný vztah:',char(k)+'='+flat(path.terms));
+ let html=first.html;
+ for(const step of path.steps){
+  const next=isolatePart(step.r,step.x);
+  html+=next.html;
+  html+=note('Dosadíme za '+inline(char(step.x))+' a zapíšeme součin nebo jeden zlomek:',char(k)+'='+flat(step.expanded));
+  if(flat(step.expanded)!==flat(step.reduced)){
+   const same=step.expanded.some(([v,p])=>step.expanded.some(([w,q])=>v===w&&p*q<0));
+   html+=note(same?'Zkrátíme společné činitele v čitateli a jmenovateli:':'Sečteme exponenty stejných činitelů:',char(k)+'='+flat(step.reduced));
+  }
+ }
+ return html;
 }
 function solutions(given,wants){
- const s=active();
- const conv=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+raw`\;`+U(s.input[k].u)+'='+val(given[k],k,9))).join('');
- return (conv?'<p><strong>Převod jednotek</strong></p>'+conv:'')+C.derive(mode,given,wants).map(step=>{
-  const start=step.rels.map(x=>eq(x.tex)).join('');
-  const target=char(step.k), algebra=expression(step,null), numeric=expression(step,step.values);
-  const primary=val(step.value,step.k);
-  const alt=C.alt(mode,step.k), equivalent=alt!==unit(step.k)?raw`\quad(\approx ${formatNumber(step.value/C.units[step.k][alt],5,true)}\;${U(alt)})`:'';
-  return '<div class="step"><p><strong>'+label(step.k)+'</strong></p>'+start+eq(target+'='+algebra+'='+numeric+raw`\approx`+primary+equivalent)+'</div>';
- }).join('')+'<p class="muted small">Mezivýsledky se při výpočtu nezaokrouhlují.</p>';
+ const s=active(), directMode=solutionMode==='formula';
+ const givenVals={...given,...C.constants(mode)}, vals=C.allValues(mode,given);
+ const original=Object.keys(given), program=C.derive(mode,given,wants);
+ const routes=new Map(program.map(({k,values})=>[k,C.route(mode,directMode?original:Object.keys(values).filter(x=>!(x in C.constants(mode))),k)]));
+ const conversions=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+slash+';'+U(s.input[k].u)+'='+val(given[k],k,9))).join('');
+ const blocks=(directMode?wants:program.map(t=>t.k)).map(k=>{
+  const stage=program.find(p=>p.k===k);
+  const path=routes.get(k);
+  const operands=directMode?givenVals:stage.values;
+  const reused=!directMode&&[...routes.values()].some(p=>p.terms.some(([a])=>a===k));
+  const operand=k=>{
+   const full=k in givenVals;
+   return slash+'left('+(full?val(operands[k],k,9):reportValue(operands[k],k,true))+slash+'right)';
+  };
+  const n=vals[k],alt=C.alt(mode,k);
+  const approximate=path.terms.some(([k])=>!(k in givenVals));
+  const numeric=char(k)+(approximate?slash+'approx ':'=')+flat(path.terms,operand);
+  const exactShown=reused?note('Mezivýsledek pro další výpočet:',char(k)+slash+'approx '+reportValue(n,k,true)):'';
+  const rounded=alt!==unit(k)?formatted(n/C.units[k][alt],k,alt):reportValue(n,k);
+  const equivalent=alt!==unit(k)?slash+'quad( '+reportValue(n,k)+' )':'';
+  return '<div class="step"><p><strong>'+label(k)+'</strong></p>'+explainRoute(path,k)+note('Dosadíme hodnoty:',numeric)+exactShown+note('Výsledek:',char(k)+slash+'approx '+rounded+equivalent)+'</div>';
+ });
+ return (conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+blocks.join('')+'<p class="muted small">Mezivýsledky jsou zobrazené přesněji. Při výpočtu se používají nezaokrouhlené hodnoty.</p>';
 }
+function renderSolution(){
+ const c=active().current;
+ if(c){insert('solution',solutions(c.given,c.w));typeset();}
+}
+for(const [id,value] of [['solution-pieces','pieces'],['solution-formula','formula']]){
+ $(id).onclick=()=>{solutionMode=value;for(const k of ['pieces','formula'])$('solution-'+k).setAttribute('aria-pressed',String(k===value));renderSolution();};
+}
+$('solution-steps').onchange=renderSolution;
 function sync(){
  const s=active(), w=C.determined(mode,s.known), given={},bad=[];
  for(const node of $('pick').querySelectorAll('label')){
@@ -350,7 +452,7 @@ function sync(){
  $('solution-panel').hidden=$('answer-box').hidden=!usable;
  s.answers={};$('feedback').textContent='';s.current=null;
  if(usable){
-  s.current={w,compute};
+  s.current={w,compute,given};
   $('answer-fields').innerHTML=w.map(k=>{
    const u=C.alt(mode,k);
    return '<div class="answer-row"><label for="answer-'+k+'">'+label(k)+'</label><input id="answer-'+k+'" data-key="'+k+'" type="text" inputmode="'+(k==='N'?'text':'decimal')+'" autocomplete="off" '+(k==='N'?'placeholder="např. 3,01e23"':'')+'><span class="small">'+u+'</span><small id="result-'+k+'" hidden></small></div>';
@@ -400,7 +502,7 @@ $('check').onclick=()=>{
  for(const k of w){
   const input=$('answer-'+k).value.trim(),result=$('result-'+k);
   if(!input){result.hidden=true;continue;}
-  const x=read(input),v=compute[k]/C.units[k][C.alt(mode,k)],good=Number.isFinite(x)&&C.precision(x,v,.01);
+  const x=read(input),v=compute[k]/C.units[k][C.alt(mode,k)],good=Number.isFinite(x)&&(C.precision(x,v,.01)||C.precision(x,report(v,k).value,1e-8));
   count++;if(good)ok++;result.hidden=false;result.className=good?'success':'error';
   result.textContent=good?'Správně.':Number.isFinite(x)?'Zkontroluj výpočet a jednotku.':'Zadej číslo bez jednotky.';
  }
