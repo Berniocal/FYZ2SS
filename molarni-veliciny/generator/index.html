@@ -405,30 +405,48 @@ function explainRoute(path,k){
  }
  return html;
 }
+function answerUnit(k){
+ return {m:'kg',V:'m³',r:'kg/m³',M:'g/mol',Vm:'l/mol',n:'mol',N:''}[k];
+}
+function siUnit(k){return k==='M'?'kg/mol':k==='Vm'?'m³/mol':answerUnit(k)||unit(k);}
+function countIn(k,u,x){return x/(C.units[k]?.[u]??1);}
+function physicsNumber(x,u,digits=9){
+ return formatNumber(x,digits,true)+(u?slash+';'+U(u):'');
+}
+function printedSign(x){return C.precision(x,Number(x.toPrecision(9)),4e-15)?'=':slash+'doteq ';}
+function givenConversion(k, entry, value){
+ const to=siUnit(k),number=countIn(k,to,value),from=entry.u;
+ return eq(char(k)+'='+physicsNumber(read(entry.value),from)+printedSign(number)+physicsNumber(number,to));
+}
 function solutions(given,wants){
  const s=active(), directMode=solutionMode==='formula';
- const givenVals={...given,...C.constants(mode)}, vals=C.allValues(mode,given);
+ const constants=C.constants(mode),givenVals={...given,...constants}, vals=C.allValues(mode,given);
  const original=Object.keys(given), program=C.derive(mode,given,wants);
- const routes=new Map(program.map(({k,values})=>[k,C.route(mode,directMode?original:Object.keys(values).filter(x=>!(x in C.constants(mode))),k)]));
- const conversions=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+slash+';'+U(s.input[k].u)+(C.precision(given[k],Number(given[k].toPrecision(9)),4e-15)?'=':slash+'doteq ')+val(given[k],k,9))).join('');
+ const routes=new Map(program.map(({k,values})=>[k,C.route(mode,directMode?original:Object.keys(values).filter(x=>!(x in constants)),k)]));
+ const usedConstants=Object.keys(constants).filter(k=>[...routes.values()].some(p=>p.terms.some(([a])=>a===k)));
+ const conversions=s.known.filter(k=>s.input[k].u!==siUnit(k)).map(k=>givenConversion(k,s.input[k],given[k]))
+  .concat(usedConstants.filter(k=>unit(k)!==siUnit(k)).map(k=>givenConversion(k,{value:String(constants[k]),u:unit(k)},constants[k]))).join('');
  const blocks=(directMode?wants:program.map(t=>t.k)).map(k=>{
-  const stage=program.find(p=>p.k===k);
-  const path=routes.get(k);
-  const operands=directMode?givenVals:stage.values;
+  const stage=program.find(p=>p.k===k),path=routes.get(k),operands=directMode?givenVals:stage.values;
   const reused=!directMode&&[...routes.values()].some(p=>p.terms.some(([a])=>a===k));
-  const operand=k=>{
-   const full=k in givenVals;
-   return slash+'left('+(full?val(operands[k],k,9):reportValue(operands[k],k,true))+slash+'right)';
+  const operandVal=x=>countIn(x,siUnit(x),operands[x]);
+  const operand=x=>{
+   const full=x in givenVals,y=operandVal(x),u=siUnit(x);
+   return slash+'left('+(full?physicsNumber(y,u):formatted(y,x,u,true))+slash+'right)';
   };
-  const n=vals[k],alt=C.alt(mode,k);
-  const approximate=path.terms.some(([k])=>k in givenVals?!C.precision(operands[k],Number(operands[k].toPrecision(9)),4e-15):roundedSign(operands[k],k,true)!=='=');
-  const numeric=char(k)+(approximate?slash+'doteq ':'=')+flat(path.terms,operand);
-  const exactShown=reused?note('Mezivýsledek pro další výpočet:',char(k)+roundedSign(n,k,true)+reportValue(n,k,true)):'';
-  const output=n/C.units[k][alt], rounded=formatted(output,k,alt);
-  const equivalent=alt!==unit(k)?slash+'quad( '+char(k)+roundedSign(n,k)+reportValue(n,k)+' )':'';
-  return '<div class="step"><p><strong>'+label(k)+'</strong></p>'+explainRoute(path,k)+note('Dosadíme hodnoty:',numeric)+exactShown+note('Výsledek:',char(k)+roundedSign(output,k)+rounded+equivalent)+'</div>';
+  const reached=path.terms.filter(([x])=>!(x in givenVals)&&siUnit(x)!==answerUnit(x));
+  const fromIntermediate=reached.length?'<p>Převedeme potřebné mezivýsledky do jednotek SI:</p>'+reached.map(([x])=>{
+   const a=countIn(x,answerUnit(x),operands[x]), b=operandVal(x);
+   return eq(char(x)+roundedSign(a,x,true)+formatted(a,x,answerUnit(x),true)+roundedSign(b,x,true)+formatted(b,x,siUnit(x),true));
+  }).join(''):'';
+  const roundedOperand=path.terms.some(([x])=>x in givenVals?printedSign(operandVal(x))!=='=':roundedSign(operandVal(x),x,true)!=='=');
+  const numeric=char(k)+(roundedOperand?slash+'doteq ':'=')+flat(path.terms,operand);
+  const n=vals[k],u=answerUnit(k),si=siUnit(k),shown=countIn(k,u,n),siValue=countIn(k,si,n);
+  const exactShown=reused?note('Mezivýsledek pro další výpočet:',char(k)+roundedSign(shown,k,true)+formatted(shown,k,u,true)):'';
+  const output=char(k)+(u!==si?roundedSign(siValue,k,true)+formatted(siValue,k,si,true):'')+roundedSign(shown,k)+formatted(shown,k,u);
+  return '<div class="step"><p><strong>'+label(k)+'</strong></p>'+explainRoute(path,k)+fromIntermediate+note('Dosadíme hodnoty:',numeric)+exactShown+note(u!==si?'Výsledek po převodu jednotky:':'Výsledek:',output)+'</div>';
  });
- return (conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+blocks.join('')+'<p class="muted small">Mezivýsledky jsou zobrazené přesněji. Při výpočtu se používají nezaokrouhlené hodnoty.</p>';
+ return (conversions?'<p><strong>Převod jednotek před dosazením</strong></p>'+conversions:'')+blocks.join('')+'<p class="muted small">Mezivýsledky jsou zobrazené přesněji. Při výpočtu se používají nezaokrouhlené hodnoty.</p>';
 }
 function renderSolution(){
  const c=active().current;
@@ -458,7 +476,7 @@ function sync(){
  if(usable){
   s.current={w,compute,given};
   $('answer-fields').innerHTML=w.map(k=>{
-   const u=C.alt(mode,k);
+   const u=answerUnit(k);
    return '<div class="answer-row"><label for="answer-'+k+'">'+label(k)+'</label><input id="answer-'+k+'" data-key="'+k+'" type="text" inputmode="'+(k==='N'?'text':'decimal')+'" autocomplete="off" '+(k==='N'?'placeholder="např. 3,01e23"':'')+'><span class="small">'+u+'</span><small id="result-'+k+'" hidden></small></div>';
   }).join('');
   insert('solution',solutions(given,w));
@@ -506,7 +524,7 @@ $('check').onclick=()=>{
  for(const k of w){
   const input=$('answer-'+k).value.trim(),result=$('result-'+k);
   if(!input){result.hidden=true;continue;}
-  const x=read(input),v=compute[k]/C.units[k][C.alt(mode,k)],good=Number.isFinite(x)&&(C.precision(x,v,.01)||C.precision(x,report(v,k).value,1e-8));
+  const x=read(input),v=countIn(k,answerUnit(k),compute[k]),good=Number.isFinite(x)&&(C.precision(x,v,.01)||C.precision(x,report(v,k).value,1e-8));
   count++;if(good)ok++;result.hidden=false;result.className=good?'success':'error';
   result.textContent=good?'Správně.':Number.isFinite(x)?'Zkontroluj výpočet a jednotku.':'Zadej číslo bez jednotky.';
  }

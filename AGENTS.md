@@ -19,6 +19,7 @@ Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejpr
 - Nabídni řešení po veličinách a odvození jednoho vzorce z původních údajů. Podrobné algebraické úpravy jsou výchozí a dají se skrýt; u každé úpravy popiš, co se provede s oběma stranami nebo kam se co dosadí. Neskládej zlomky do sebe ani při dosazování.
 - Výsledek zaokrouhli na jedno desetinné místo, pokud zůstanou alespoň dvě platné číslice. Přesné mezivýsledky zapisuj s `=` a bez zbytečných nul (`8`, ne `8,000`; `0,625` zůstává `0,625`). Je-li znovu použitý mezivýsledek skutečně zaokrouhlený, zobraz ho přesněji než výsledek. Interně počítej bez zaokrouhlování; kontrola přijímá zaokrouhlený výsledek uvedený v řešení.
 - Přesnou rovnost zapisuj znakem `=`. Zaokrouhlení nebo přibližnou rovnost zapisuj znakem `≐` (v MathJaxu `\doteq`), nikoli dvojitou vlnovkou. Platí také pro dosazení, převody a konstanty.
+- Před dosazením převeď hmotnost na kg a objem na m³; v převodech i při dosazování vždy piš jednotky. Hustotu uváděj pouze v kg/m³, hmotnost v kg, objem v m³, látkové množství v mol a počet částic bez jednotky. Výjimky pro výstup jsou molární hmotnost v g/mol a molární objem v l/mol. Při výpočtu v SI z nich dělej kg/mol a m³/mol a převod vysvětli v řešení.
 - Před nasazením zkontroluj skutečné zobrazené zadání, blokování dopočitatelných veličin, obnovu výběru po odškrtnutí, oba režimy, vlastní hodnoty a zobrazení na mobilu.
 
 Vzor: [Molární veličiny ve FYZ2SS](https://bernio.cz/FYZ2SS/molarni-veliciny/generator/).
