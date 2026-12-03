@@ -350,7 +350,8 @@ function report(x,k,mid=false){
  const round=(y,p)=>{const a=10**p,z=y*a;return Math.round(z+Number.EPSILON*Math.max(1,z)*2)/a;};
  let p=places(v),n=round(v,p);
  if(sci&&n>=10){exponent++;factor*=10;v=x/factor;p=places(v);n=round(v,p);}
- const m=n.toFixed(p).replace('.','{,}');
+ const literal=n.toFixed(p),exact=C.precision(x,n*factor,4e-15);
+ const m=(mid&&exact?literal.replace(/\.?0+$/,''):literal).replace('.','{,}');
  return {text:sci?m+times+'10^{'+exponent+'}':m,value:n*factor};
 }
 function formatted(x,k,u,mid=false){

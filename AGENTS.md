@@ -17,7 +17,7 @@ Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejpr
 - Jedna hlavní akce „Nový příklad“ a na stránce jen jeden přepínač režimů. Nedávej odkazy na další režim nebo inspirace pod samotný generátor. Volitelné vlastní hodnoty a kontrolu odpovědi nech k dispozici.
 - Podrobný postup a vzorce sázej v MathJaxu. Ukaž výchozí vztah, vyjádření hledané veličiny, případný převod, dosazení a výsledek s jednotkou. Neprozrazuj řešení hned.
 - Nabídni řešení po veličinách a odvození jednoho vzorce z původních údajů. Podrobné algebraické úpravy jsou výchozí a dají se skrýt; u každé úpravy popiš, co se provede s oběma stranami nebo kam se co dosadí. Neskládej zlomky do sebe ani při dosazování.
-- Výsledek zaokrouhli na jedno desetinné místo, pokud zůstanou alespoň dvě platné číslice. Znovu použité mezivýsledky zobraz přesněji a interně počítej bez zaokrouhlování; kontrola přijímá zaokrouhlený výsledek uvedený v řešení.
+- Výsledek zaokrouhli na jedno desetinné místo, pokud zůstanou alespoň dvě platné číslice. Přesné mezivýsledky zapisuj s `=` a bez zbytečných nul (`8`, ne `8,000`; `0,625` zůstává `0,625`). Je-li znovu použitý mezivýsledek skutečně zaokrouhlený, zobraz ho přesněji než výsledek. Interně počítej bez zaokrouhlování; kontrola přijímá zaokrouhlený výsledek uvedený v řešení.
 - Přesnou rovnost zapisuj znakem `=`. Zaokrouhlení nebo přibližnou rovnost zapisuj znakem `≐` (v MathJaxu `\doteq`), nikoli dvojitou vlnovkou. Platí také pro dosazení, převody a konstanty.
 - Před nasazením zkontroluj skutečné zobrazené zadání, blokování dopočitatelných veličin, obnovu výběru po odškrtnutí, oba režimy, vlastní hodnoty a zobrazení na mobilu.
 
