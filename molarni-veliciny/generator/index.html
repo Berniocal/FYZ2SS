@@ -136,24 +136,80 @@ const bank={
 const units={m:{g:1,kg:1000,mg:.001},M:{'g/mol':1,'kg/mol':1000},n:{mol:1,mmol:.001},N:{'':1},V:{l:1,ml:.001,'cm³':.001,'dm³':1,'m³':1000},Vm:{'l/mol':1,'ml/mol':.001,'dm³/mol':1,'cm³/mol':.001,'m³/mol':1000},r:{'g/l':1,'kg/m³':1,'g/cm³':1000,'kg/l':1000}};
 const alt=(mode,k)=>({V:mode==='gas'?'l':'cm³',Vm:mode==='gas'?'l/mol':'cm³/mol',r:mode==='gas'?'g/l':'g/cm³'})[k]||labels[k][2];
 const defaultSets={solid:[['m','M'],['M','r','V'],['M','n','r'],['M','N','V'],['n','Vm','r'],['V','r','n'],['m','Vm','r'],['m','N','V']],gas:[['n'],['V'],['N'],['V','M'],['m','M'],['m','V'],['r','m'],['n','r'],['N','m']]};
-const fmt=(x,places=2)=>Number(x).toLocaleString('cs-CZ',{useGrouping:false,maximumFractionDigits:places});
+const schoolFmt=new Intl.NumberFormat('cs-CZ',{useGrouping:false,maximumFractionDigits:3});
+const fmt=(x,places=3)=>places===3?schoolFmt.format(x):Number(x).toLocaleString('cs-CZ',{useGrouping:false,maximumFractionDigits:places});
+const school=[1,2,4,8,5,10,20,100];
+function awkward(x){
+ if(!(x>0))return 20;
+ const power=x>=1e7?10**Math.floor(Math.log10(x)):1;
+ const v=x/power;
+ for(let i=0;i<school.length;i++)if(Math.abs(v*school[i]-Math.round(v*school[i]))<1e-8)return i*.14;
+ const near=school.slice(0,-1).some(d=>Math.abs(v*d-Math.round(v*d))<Math.max(.00002,Math.abs(v*d)*.00035));
+ return near?1.12:1.75;
+}
 function scenario(mode,i,j,known){
  const row=bank[mode][i], [intro,substance,kind,M]=row;
  const solid=mode==='solid',rho=solid?row[4]:M/B;
- const options=solid?row[5]:row[4],n=options[j%options.length];
- const reference=Object.fromEntries(Object.entries(model[mode]).map(([k,[p,q,r,c]])=>[k,c*n**p*M**q*rho**r]));
- const edition={};
- for(const k of known){
-  let u=alt(mode,k);
-  if(k==='V'&&mode==='gas'&&reference.V<1)u='ml';
-  if(k==='m'&&reference.m<.1)u='mg';
-  if(k==='n'&&reference.n<.1)u='mmol';
-  let x=reference[k]/units[k][u],value;
-  if(k==='N')value=fmt(x/1e23)+'e23';
-  else value=fmt(x);
-  edition[k]={value,u};
+ const options=solid?row[5]:row[4];
+ const goals=determined(mode,known);
+ const min=Math.min(...options)*.78,max=Math.max(...options)*1.12;
+ // Pick a physical sample first. Consider useful amounts of substance and
+ // samples sized by their mass or volume, not rounded independent numbers.
+ const amounts=new Set();
+ const offer=n=>{if(n>=min-1e-10&&n<=max+1e-10)amounts.add(+n.toPrecision(11));};
+ options.forEach(offer);
+ const nice=[.125,.15,.175,.2,.225,.25,.275,.3,.35,.375,.4,.45,.5,.55,.6,.625,.65,.7,.75,.8,.85,.875,.9,.95,1,1.05,1.125,1.15,1.2,1.25,1.35,1.375,1.4,1.5,1.65,1.75,1.8,1.875,1.95,2,2.1,2.125,2.25,2.4,2.5,2.625,2.75,2.85,3,3.2,3.25,3.5,3.75,3.85,4,4.2,4.5,4.75,5,5.25,5.5,5.75,6,6.25,7.5,8,8.75,9.5,10,12.5,15,17.5,20];
+ nice.forEach(offer);
+ const sampleSizes=[2.5,3.75,4.5,6.4,7.5,8.75,10,11.25,12.5,14.4,15.75,17.5,18.75,20,22.5,25,27.5,28.35,30,31.25,33.6,35,37.5,40,42.5,45,47.5,50,52.5,56,60,62.5,65,68.75,70,75,80,84,87.5,90,95,100,112.5,125,140,150,175,200,225,250,275,300,325,350,375,400,450,500];
+ for(const x of sampleSizes){offer(x/M);offer(solid?x*rho/(1000*M):x/B);}
+ const candidates=[];
+ for(const n of amounts){
+  const reference=Object.fromEntries(Object.entries(model[mode]).map(([k,[p,q,r,c]])=>[k,c*n**p*M**q*rho**r]));
+  const edition={},given={};
+  let penalty=0;
+  for(const k of known){
+   let u=alt(mode,k);
+   if(k==='V'&&mode==='gas'&&reference.V<1)u='ml';
+   if(k==='m'&&reference.m<.1)u='mg';
+   if(k==='n'&&reference.n<.1)u='mmol';
+   const x=reference[k]/units[k][u];let value;
+   if(k==='N'){
+    const e=Math.floor(Math.log10(x)), y=+(x/10**e).toPrecision(4);
+    value=fmt(y)+'e'+e;
+   }else value=fmt(x);
+   edition[k]={value,u};
+   given[k]=Number(value.replace(',','.'))*units[k][u];
+   const error=Math.abs(given[k]/reference[k]-1);
+   if(!Number.isFinite(error)||error>.012)penalty+=100;
+   else penalty+=error*70;
+   if(k!=='N'){
+    const decimals=value.split(',')[1]?.length||0;
+    penalty+=Math.max(0,decimals-1)*.20+awkward(Number(value.replace(',','.')))*.36;
+   }
+  }
+  if(penalty>=100)continue;
+  const solved=allValues(mode,given);
+  let sampleGoalPenalty=0;
+  for(const k of goals){
+   const err=Math.abs(solved[k]/reference[k]-1);
+   if(!(err<.025)){sampleGoalPenalty+=100;continue;}
+   if(['m','V','n'].includes(k)){
+    const x=solved[k]/units[k][alt(mode,k)];
+    const common=[.5,1,2].some(v=>Math.abs(x-v)<.0006);
+    sampleGoalPenalty+=awkward(x)*(k==='n'?1.5:1)+(common?.76:0)+err*70;
+   }
+  }
+  if(sampleGoalPenalty>=100)continue;
+  candidates.push({n,reference,edition,score:penalty+sampleGoalPenalty});
  }
- return {intro,substance,kind,edition,reference};
+ candidates.sort((a,b)=>a.score-b.score);
+ // Sample across the best school-friendly choices instead of always selecting
+ // the smallest, cleanest number. Keep a little variety in difficulty.
+ const best=candidates[0]?.score??0;
+ const pool=candidates.filter(c=>c.score<=best+1.05).slice(0,22);
+ const seed=(i*11+j+3);
+ const chosen=pool[seed%pool.length]||candidates[0];
+ return {intro,substance,kind,edition:chosen.edition,reference:chosen.reference};
 }
 return {A,B,names,labels,model,relations,constants,selectable,precision,basis,determined,allValues,shortest,derive,bank,units,alt,defaultSets,fmt,scenario};
 })();
@@ -214,7 +270,7 @@ function generate(first=false){
   if(first){s.bag.splice(s.bag.indexOf(0),1);s.bag.unshift(0);}
   if(s.bag[0]===s.i)s.bag.push(s.bag.shift());
  }
- s.i=s.bag.shift();s.j=first?3:Math.floor(Math.random()*6);
+ s.i=s.bag.shift();s.j=first?3:Math.floor(Math.random()*24);
  if(s.auto&&!first){
   const pool=C.defaultSets[mode], i=Math.floor(Math.random()*pool.length);
   s.known=[...pool[i]];
