@@ -324,7 +324,7 @@ function renderFields(){
  for(const k of s.known)$('in-'+k).value=s.input[k].value;
 }
 function constants(){
- insert('constant-values',eq(raw`N_A=6{,}022,140,76\cdot10^{23}\;\mathrm{mol^{-1}}`)+(mode==='gas'?eq(raw`V_m\approx22{,}4\;\mathrm{l\,mol^{-1}}`)+'<p class="muted small">Normální podmínky zde znamenají 0 °C a 101,325 kPa. Plyn považujeme za ideální. V příkladech počítej s hodnotou 22,4 l/mol.</p>':'<p class="muted small">Molární objem pevných látek a kapalin závisí na látce. Počítáme s objemem samotného materiálu, bez mezer a dutin.</p>'));
+ insert('constant-values',eq(raw`N_A=6{,}022\,140\,76\cdot10^{23}\;\mathrm{mol^{-1}}`)+(mode==='gas'?eq(raw`V_m\doteq22{,}4\;\mathrm{l\,mol^{-1}}`)+'<p class="muted small">Normální podmínky zde znamenají 0 °C a 101,325 kPa. Plyn považujeme za ideální. V příkladech počítej s hodnotou 22,4 l/mol.</p>':'<p class="muted small">Molární objem pevných látek a kapalin závisí na látce. Počítáme s objemem samotného materiálu, bez mezer a dutin.</p>'));
  insert('formula-list',formulas.map(([name,value])=>'<div><p class="small">'+name+'</p>'+eq(value)+'</div>').join(''));
 }
 function storyFor(given,wants){
@@ -355,6 +355,9 @@ function report(x,k,mid=false){
 }
 function formatted(x,k,u,mid=false){
  return report(x,k,mid).text+(u?slash+';'+U(u):'');
+}
+function roundedSign(x,k,mid=false){
+ return C.precision(x,report(x,k,mid).value,4e-15)?'=':slash+'doteq ';
 }
 function reportValue(x,k,mid=false){
  return formatted(x,k,unit(k),mid);
@@ -406,7 +409,7 @@ function solutions(given,wants){
  const givenVals={...given,...C.constants(mode)}, vals=C.allValues(mode,given);
  const original=Object.keys(given), program=C.derive(mode,given,wants);
  const routes=new Map(program.map(({k,values})=>[k,C.route(mode,directMode?original:Object.keys(values).filter(x=>!(x in C.constants(mode))),k)]));
- const conversions=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+slash+';'+U(s.input[k].u)+'='+val(given[k],k,9))).join('');
+ const conversions=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+slash+';'+U(s.input[k].u)+(C.precision(given[k],Number(given[k].toPrecision(9)),4e-15)?'=':slash+'doteq ')+val(given[k],k,9))).join('');
  const blocks=(directMode?wants:program.map(t=>t.k)).map(k=>{
   const stage=program.find(p=>p.k===k);
   const path=routes.get(k);
@@ -417,12 +420,12 @@ function solutions(given,wants){
    return slash+'left('+(full?val(operands[k],k,9):reportValue(operands[k],k,true))+slash+'right)';
   };
   const n=vals[k],alt=C.alt(mode,k);
-  const approximate=path.terms.some(([k])=>!(k in givenVals));
-  const numeric=char(k)+(approximate?slash+'approx ':'=')+flat(path.terms,operand);
-  const exactShown=reused?note('Mezivýsledek pro další výpočet:',char(k)+slash+'approx '+reportValue(n,k,true)):'';
-  const rounded=alt!==unit(k)?formatted(n/C.units[k][alt],k,alt):reportValue(n,k);
-  const equivalent=alt!==unit(k)?slash+'quad( '+reportValue(n,k)+' )':'';
-  return '<div class="step"><p><strong>'+label(k)+'</strong></p>'+explainRoute(path,k)+note('Dosadíme hodnoty:',numeric)+exactShown+note('Výsledek:',char(k)+slash+'approx '+rounded+equivalent)+'</div>';
+  const approximate=path.terms.some(([k])=>k in givenVals?!C.precision(operands[k],Number(operands[k].toPrecision(9)),4e-15):roundedSign(operands[k],k,true)!=='=');
+  const numeric=char(k)+(approximate?slash+'doteq ':'=')+flat(path.terms,operand);
+  const exactShown=reused?note('Mezivýsledek pro další výpočet:',char(k)+roundedSign(n,k,true)+reportValue(n,k,true)):'';
+  const output=n/C.units[k][alt], rounded=formatted(output,k,alt);
+  const equivalent=alt!==unit(k)?slash+'quad( '+char(k)+roundedSign(n,k)+reportValue(n,k)+' )':'';
+  return '<div class="step"><p><strong>'+label(k)+'</strong></p>'+explainRoute(path,k)+note('Dosadíme hodnoty:',numeric)+exactShown+note('Výsledek:',char(k)+roundedSign(output,k)+rounded+equivalent)+'</div>';
  });
  return (conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+blocks.join('')+'<p class="muted small">Mezivýsledky jsou zobrazené přesněji. Při výpočtu se používají nezaokrouhlené hodnoty.</p>';
 }
