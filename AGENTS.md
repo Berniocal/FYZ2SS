@@ -1,0 +1,21 @@
+# Generátor příkladů
+
+Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejprve si otevři jeho aktuální [Trenažér fyziky](https://bernio.cz/trenazer/) a příbuzné počítadlo, například [rovnoměrný pohyb](https://bernio.cz/pocitadla/rovnopohyb.html) nebo [rovnoměrně zrychlený pohyb](https://bernio.cz/pocitadla/nerovpohyb.html). Z nich převezmi to, co funguje: konkrétní slovní situace, krátká čísla, malý počet ovládacích prvků a postup ve vzorcích.
+
+## Zadání
+- Jeden souvislý český odstavec, klidně několik vět. Kontext, číselné údaje i otázka patří přímo do textu. Nepřidávej odrážky se známými, seznam značek ani zápis typu „a = …“.
+- Střídej různé věrohodné situace, ne jen čísla ve stejné šabloně. Inspiruj se českými učebními příklady, ale texty piš vlastní. Řád čísel a jednotky ověř podle situace.
+- Vybírej ze školních hodnot: celá čísla, půlky a krátká desetinná čísla, zpravidla nejvýš dvě místa. Raději zvol přirozenější jednotku nebo nový scénář než řetězec desetinných míst. Z čísel zveřejněných v zadání musí řešení skutečně vycházet.
+- Vstupní údaje mají být fyzikálně přiměřené. Například 18 km/h a 4 s na cyklostezce, 45 otáček za minutu u singlu, stovky otáček za minutu při odstřeďování.
+
+## Výběr veličin
+- Automaticky dávej jen nejmenší potřebnou množinu nezávislých známých. Ruční výběr respektuj i při generování další úlohy.
+- Jakmile veličinu lze jednoznačně dopočítat, opravdu zakaž její zaškrtávátko, ne pouze zvýrazni. Po odebrání známého údaje přepočítej dostupnost. Například známá obvodová rychlost a čas v rovnoměrném pohybu znamenají, že dráhu už nelze zvolit jako zadanou.
+- Nezobrazuj vedle zadání duplicitní seznam dopočitatelných veličin, obecnou hlášku o všech veličinách ani tlačítko pro doplnění minima. Potřebná otázka už je v odstavci zadání.
+
+## Ovládání a řešení
+- Jedna hlavní akce „Nový příklad“ a na stránce jen jeden přepínač režimů. Nedávej odkazy na další režim nebo inspirace pod samotný generátor. Volitelné vlastní hodnoty a kontrolu odpovědi nech k dispozici.
+- Podrobný postup a vzorce sázej v MathJaxu. Ukaž výchozí vztah, vyjádření hledané veličiny, případný převod, dosazení a výsledek s jednotkou. Neprozrazuj řešení hned.
+- Před nasazením zkontroluj skutečné zobrazené zadání, blokování dopočitatelných veličin, obnovu výběru po odškrtnutí, oba režimy, vlastní hodnoty a zobrazení na mobilu.
+
+Vzor: [Molární veličiny ve FYZ2SS](https://bernio.cz/FYZ2SS/molarni-veliciny/generator/).

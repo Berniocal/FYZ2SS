@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#173b59"><title>Generátor · Molární veličiny | Fyzika 2 SŠ</title>
+<style>:root{color-scheme:light dark;--bg:#f3f6fa;--panel:#fff;--ink:#172b3c;--sub:#496275;--blue:#17648d;--line:#d8e2eb;--soft:#edf6fc;--ok:#086653;--ok-bg:#e8f7f1;--warn:#802c27}
+@media(prefers-color-scheme:dark){:root{--bg:#101c29;--panel:#172637;--ink:#e7f1fa;--sub:#abbed0;--blue:#8acbf4;--line:#344a60;--soft:#20354b;--ok:#8ce4c7;--ok-bg:#183c3a;--warn:#ffb4a9}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,sans-serif}header{background:#173b59;color:#fff;padding:22px max(16px,calc((100vw - 1060px)/2)) 33px}header p{margin:6px 0 0;color:#d6e7f3}header a{color:#e1f3ff}h1{font-size:clamp(28px,5vw,43px);line-height:1.13;margin:13px 0 0}
+a{color:var(--blue)}main{max-width:1092px;margin:0 auto;padding:16px}h2,h3{line-height:1.25}h2{font-size:1.37rem;margin:0 0 12px}h3{font-size:1.13rem;margin:0 0 8px}p{margin:0 0 10px}.muted{color:var(--sub)}
+.layout{display:grid;grid-template-columns:minmax(305px,365px) minmax(0,1fr);gap:15px;align-items:start}.stack{display:grid;gap:14px;min-width:0}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #142c4e0b}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}button{font:inherit;line-height:1.25;font-weight:650;cursor:pointer;background:var(--soft);border:1px solid var(--line);color:var(--blue);min-height:42px;padding:8px 12px;border-radius:8px}button.primary,button[aria-pressed=true]{background:#17648d;color:#fff;border-color:#17648d}button:disabled{opacity:.52;cursor:not-allowed} .auto-option{font-size:.875rem;display:inline-flex;align-items:center;gap:3px;cursor:pointer}.auto-option input{accent-color:#17648d}#manual{margin-top:13px}#problem-note:empty{display:none}.small{font-size:.875rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700}fieldset p{font-size:.91rem;margin:4px 0 7px}.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.pick label{display:flex;align-items:center;gap:5px;line-height:1.15;min-height:45px;padding:5px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:.81rem}.pick label .symbol{font-weight:700;min-width:21px;font-family:Georgia,serif;font-size:.99rem}.pick input{width:17px;height:17px;flex:none;margin:0 0 0 2px;accent-color:#17648d}.pick label:has(input:checked){background:var(--soft);border-color:var(--blue)}.pick label[data-computed=true]{color:var(--sub);opacity:.63;background:var(--soft);cursor:not-allowed}.pick label[data-computed=true] input{cursor:not-allowed}
+.success{color:var(--ok)}.error{color:var(--warn)}
+.value{display:grid;grid-template-columns:minmax(76px,1fr) minmax(90px,130px) minmax(65px,94px);gap:7px;align-items:center;margin:5px 0;font-size:.89rem}.value label{line-height:1.2}.value input,.value select{font:inherit;width:100%;min-width:0;min-height:38px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px}.value input[aria-invalid=true]{border-color:var(--warn)}.answer-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(65px,112px) 57px;gap:7px;align-items:center;margin:5px 0}.answer-row input{min-height:38px;min-width:0;width:100%;font:inherit;padding:5px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}.answer-row small{grid-column:1/-1}.answer-row label{font-size:.91rem}
+summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[open] summary{margin-bottom:9px}.step{border-left:3px solid var(--blue);padding:7px 10px;margin:10px 0;background:var(--soft);border-radius:0 7px 7px 0;overflow-wrap:anywhere}.step p{margin:2px 0}.equation{display:block;max-width:100%;overflow-x:auto;padding:3px 0}.equation mjx-container[display=true]{margin:5px 0!important;text-align:left!important}.formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.formula-grid div{background:var(--soft);padding:6px 9px;border-radius:7px}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}
+@media(max-width:735px){.layout{grid-template-columns:minmax(0,1fr)}.panel{padding:13px}}@media(max-width:390px){main{padding:10px}.panel{padding:11px}.formula-grid{grid-template-columns:minmax(0,1fr)}.modes button{width:100%}}
+.relation-count{font-weight:750;white-space:nowrap;color:var(--blue)}
+
+#constant-values p{margin:8px 0 0}.answer-row{grid-template-columns:minmax(85px,1fr) minmax(75px,135px) minmax(43px,65px)}.pick-name{overflow-wrap:anywhere}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
+</head><body>
+<header><a href="../../#generatory">← Fyzika 2 SŠ</a> · <a href="../">Výklad: Molární veličiny</a>
+<h1>Generátor příkladů: Molární veličiny</h1><p>Molekulová fyzika a termika · 2. ročník SŠ</p></header>
+<main>
+<nav class="modes" aria-label="Skupenství látky">
+<button id="solid" type="button" aria-pressed="true">Pevné látky a kapaliny</button>
+<button id="gas" type="button" aria-pressed="false">Ideální plyn</button>
+</nav>
+<div class="layout"><aside class="panel" aria-labelledby="setting-title">
+<h2 id="setting-title">Známé veličiny</h2>
+<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label></div>
+<fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>
+<details id="manual"><summary>Zadat vlastní hodnoty</summary><div id="known-values"></div></details>
+</aside><div class="stack">
+<section class="panel" aria-labelledby="task-title">
+<h2 id="task-title">Zadání</h2>
+<div id="problem"></div><p id="problem-note" class="muted small" role="status"></p>
+<div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat</button></div><p id="feedback" aria-live="polite"></p></details></div>
+</section>
+<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
+<section class="panel" aria-labelledby="constants-title"><h2 id="constants-title">Konstanty</h2><div id="constant-values"></div></section>
+<section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><div id="formula-list" class="formula-grid"></div></section>
+</div></div></main>
+<script>const Mol=(()=>{
+const A=6.02214076e23, B=22.4;
+const labels={m:['hmotnost','m','g'],M:['molární hmotnost','M','g/mol'],n:['látkové množství','n','mol'],N:['počet částic','N',''],V:['objem','V','l'],Vm:['molární objem','V_m','l/mol'],r:['hustota','\\rho','g/l'],A:['Avogadrova konstanta','N_A','mol⁻¹']};
+const names={solid:'Pevné látky a kapaliny',gas:'Ideální plyn'};
+const common={m:[1,1,0,1],M:[0,1,0,1],n:[1,0,0,1],N:[1,0,0,A]};
+const model={solid:{...common,V:[1,1,-1,1],Vm:[0,1,-1,1],r:[0,0,1,1]},gas:{...common,V:[1,0,0,B],Vm:[0,0,0,B],r:[0,1,0,1/B]}};
+const relations=[
+ {out:'m',factors:{M:1,n:1},tex:'m=Mn'},
+ {out:'V',factors:{Vm:1,n:1},tex:'V=V_m n'},
+ {out:'N',factors:{A:1,n:1},tex:'N=N_A n'},
+ {out:'m',factors:{r:1,V:1},tex:'\\rho=\\frac{m}{V}'}
+];
+const constants=mode=>mode==='gas'?{A,Vm:B}:{A};
+const selectable=mode=>Object.keys(model[mode]).filter(k=>!(k in constants(mode)));
+const precision=(a,b,t=.00001)=>Math.abs(a-b)<=t*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
+function basis(mode,known){
+ const rows=[];
+ for(const k of known){
+  const row=model[mode][k].slice(0,3), c=Object.fromEntries(known.map(j=>[j,+(k===j)]));
+  for(const b of rows){const f=row[b.p];row.forEach((v,i)=>row[i]-=f*b.row[i]);known.forEach(j=>c[j]-=f*b.c[j]);}
+  const p=row.findIndex(v=>Math.abs(v)>1e-8);
+  if(p!==-1){const f=row[p];rows.push({p,row:row.map(v=>v/f),c:Object.fromEntries(known.map(j=>[j,c[j]/f]))});}
+ }
+ return key=>{
+  const row=model[mode][key].slice(0,3),c=Object.fromEntries(known.map(j=>[j,0]));
+  for(const b of rows){const f=row[b.p];row.forEach((v,i)=>row[i]-=f*b.row[i]);known.forEach(j=>c[j]+=f*b.c[j]);}
+  if(row.some(v=>Math.abs(v)>1e-8))return null;
+  const terms=Object.entries(c).filter(([,v])=>Math.abs(v)>1e-8);
+  return {terms,coef:terms.reduce((x,[k,p])=>x/model[mode][k][3]**p,model[mode][key][3])};
+ };
+}
+const evaluate=(e,values)=>e.terms.reduce((x,[k,p])=>x*values[k]**p,e.coef);
+function determined(mode,known){const find=basis(mode,known);return selectable(mode).filter(k=>!known.includes(k)&&find(k));}
+function allValues(mode,given){
+ const find=basis(mode,Object.keys(given)),out={...constants(mode),...given};
+ for(const k of determined(mode,Object.keys(given))){const x=evaluate(find(k),given);if(Number.isFinite(x)&&x>0)out[k]=x;}
+ return out;
+}
+function shortest(mode,given,target){
+ const known=new Set([...given,...Object.keys(constants(mode))]), unknown=Object.keys(model[mode]).filter(k=>!known.has(k));
+ const row=rels=>Object.fromEntries(unknown.map(k=>[k,(rels.out===k?1:0)-(rels.factors[k]||0)]));
+ const reduce=(a,basis)=>{const copy={...a};for(const b of basis){const f=copy[b.p];for(const k of unknown)copy[k]-=f*b.v[k];}return copy;};
+ const counts=[...Array(15)].map((_,i)=>i+1).sort((a,b)=>a.toString(2).replaceAll('0','').length-b.toString(2).replaceAll('0','').length);
+ for(const mask of counts){
+  const chosen=relations.filter((_,i)=>mask&(1<<i)), bases=[];
+  for(const relation of chosen){const a=reduce(row(relation),bases),p=unknown.find(k=>Math.abs(a[k])>1e-8);if(p)bases.push({p,v:Object.fromEntries(unknown.map(k=>[k,a[k]/a[p]]))});}
+  const goal=reduce(Object.fromEntries(unknown.map(k=>[k,+(k===target)])),bases);
+  if(Object.values(goal).every(x=>Math.abs(x)<1e-8))return chosen;
+ }
+ return [];
+}
+function direct(mode, values, goal){
+ for(const r of relations){
+  const row=[[r.out,1],...Object.entries(r.factors).map(([k,p])=>[k,-p])];
+  for(const [k,p] of row)if((!goal||goal===k)&&!(k in values)&&row.every(([x])=>x===k||x in values)){
+   return {k,coef:1,terms:row.filter(([x])=>x!==k).map(([x,s])=>[x,-s/p]),rels:[r]};
+  }
+ }
+ return null;
+}
+function derive(mode, given, targets){
+ const current={...constants(mode),...given},out=[],pending=[...targets];
+ while(pending.length){
+  const s=direct(mode,current,pending[0])||pending.map(k=>direct(mode,current,k)).find(Boolean)||{
+   k:pending[0],...basis(mode,Object.keys(current).filter(k=>k!=='A'&&!(k in constants(mode))))(pending[0]),
+   rels:shortest(mode,Object.keys(current),pending[0])
+  };
+  s.value=evaluate(s,current);s.values={...current};
+  pending.splice(pending.indexOf(s.k),1);current[s.k]=s.value;out.push(s);
+ }
+ return out;
+}
+// Rounded school data for pure substances; solid densities refer to the material
+// itself, never the bulk volume of a partly filled container or a granular heap.
+const bank={
+ solid:[
+  ['V odměrném válci je vzorek destilované vody.','vody','molekul',18,1000,[.5,1,2.5,5,10,20]],
+  ['V dílně připravili plný hliníkový hranol.','hliníku','atomů',27,2700,[.5,1,2,3,5,8]],
+  ['Při vážení porovnáváme dva vzorky. V tomto příkladu pracuj s plným kusem mědi.','mědi','atomů',63.5,8960,[.2,.4,.8,1,2,4]],
+  ['Do odměrného válce nalili čistý ethanol.','ethanolu','molekul',46,790,[.25,.5,1,2,3,5]],
+  ['Ve školní sbírce je plný krystal křemene.','křemene','vzorcových jednotek',60,2650,[.5,1,2,3,4,6]],
+  ['Na misce leží plný krystal chloridu sodného bez dutin.','chloridu sodného','vzorcových jednotek',58.5,2160,[.2,.4,.8,1,2,3]],
+  ['V laboratoři máme zkumavku s čistým glycerolem.','glycerolu','molekul',92,1260,[.2,.3,.5,1,2,3]],
+  ['Při měření posuzujeme plný železný váleček.','železa','atomů',56,7870,[.25,.5,1,2,3,4]]
+ ],
+ gas:[
+  ['V pružném vaku je vzorek oxidu uhličitého.','oxidu uhličitého','molekul',44,[.1,.25,.5,1,2,3]],
+  ['V laboratoři pracujeme s čistým kyslíkem v nádobě.','kyslíku','molekul',32,[.1,.25,.5,1,2,3]],
+  ['Balónek naplnili čistým heliem.','helia','atomů',4,[.25,.5,1,1.5,2,3]],
+  ['Do vaku na odběr plynu napustili dusík.','dusíku','molekul',28,[.1,.25,.5,1,2,3]],
+  ['Ze zásobníku v dílně odebrali vzorek argonu.','argonu','atomů',40,[.1,.25,.5,1,2,3]],
+  ['Ve výukovém pokusu je v nádobě čistý neon.','neonu','atomů',20.2,[.1,.25,.5,1,2,3]]
+ ]};
+const units={m:{g:1,kg:1000,mg:.001},M:{'g/mol':1,'kg/mol':1000},n:{mol:1,mmol:.001},N:{'':1},V:{l:1,ml:.001,'cm³':.001,'dm³':1,'m³':1000},Vm:{'l/mol':1,'ml/mol':.001,'dm³/mol':1,'cm³/mol':.001,'m³/mol':1000},r:{'g/l':1,'kg/m³':1,'g/cm³':1000,'kg/l':1000}};
+const alt=(mode,k)=>({V:mode==='gas'?'l':'cm³',Vm:mode==='gas'?'l/mol':'cm³/mol',r:mode==='gas'?'g/l':'g/cm³'})[k]||labels[k][2];
+const defaultSets={solid:[['m','M'],['M','r','V'],['M','n','r'],['M','N','V'],['n','Vm','r'],['V','r','n'],['m','Vm','r'],['m','N','V']],gas:[['n'],['V'],['N'],['V','M'],['m','M'],['m','V'],['r','m'],['n','r'],['N','m']]};
+const fmt=(x,places=2)=>Number(x).toLocaleString('cs-CZ',{useGrouping:false,maximumFractionDigits:places});
+function scenario(mode,i,j,known){
+ const row=bank[mode][i], [intro,substance,kind,M]=row;
+ const solid=mode==='solid',rho=solid?row[4]:M/B;
+ const options=solid?row[5]:row[4],n=options[j%options.length];
+ const reference=Object.fromEntries(Object.entries(model[mode]).map(([k,[p,q,r,c]])=>[k,c*n**p*M**q*rho**r]));
+ const edition={};
+ for(const k of known){
+  let u=alt(mode,k);
+  if(k==='V'&&mode==='gas'&&reference.V<1)u='ml';
+  if(k==='m'&&reference.m<.1)u='mg';
+  if(k==='n'&&reference.n<.1)u='mmol';
+  let x=reference[k]/units[k][u],value;
+  if(k==='N')value=fmt(x/1e23)+'e23';
+  else value=fmt(x);
+  edition[k]={value,u};
+ }
+ return {intro,substance,kind,edition,reference};
+}
+return {A,B,names,labels,model,relations,constants,selectable,precision,basis,determined,allValues,shortest,derive,bank,units,alt,defaultSets,fmt,scenario};
+})();
+if(typeof module!=='undefined')module.exports=Mol;
+</script>
+<script>(()=>{
+'use strict';
+const C=Mol,$=k=>document.getElementById(k),raw=String.raw;
+const symbols={m:'m',M:'M',n:'n',N:'N',V:'V',Vm:'V<sub>m</sub>',r:'ρ'}, order=['m','M','n','N','V','Vm','r'];
+const supers=x=>String(x).split('').map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]).join('');
+const char=k=>C.labels[k][1], unit=k=>C.labels[k][2];
+const niceList=xs=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' a '+xs.at(-1);
+const S={solid:{known:['m','M'],auto:true},gas:{known:['V','M'],auto:true}};
+let mode=location.hash==='#plyn'?'gas':'solid', queue=Promise.resolve();
+const active=()=>S[mode];
+function label(k){
+ const state=active();
+ if(k==='N')return 'počet '+(state.manual?'částic':state.scenario?.kind||'částic');
+ if(k==='V'&&mode==='gas')return 'normální objem';
+ if(k==='r'&&mode==='gas')return 'hustota za normálních podmínek';
+ return C.labels[k][0];
+}
+function read(x){
+ const t=x.trim().replace(/\s/g,'').replace(',','.').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g,s=>'^'+[...s].map(x=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(x)).map(i=>i<10?i:i===10?'-':'+').join('')).replace(/[×·*]10\^?/,'e');
+ return /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t)?Number(t):NaN;
+}
+const fmt=(x,n=4)=>new Intl.NumberFormat('cs-CZ',{useGrouping:false,maximumSignificantDigits:n}).format(x);
+function formatNumber(x,n=4,tex=false){
+ const F=t=>tex?t.replace(',','{,}'):t;
+ if(x>=10000000||(x>0&&x<.0001)){
+  let e=Math.floor(Math.log10(x)),a=x/10**e;const y=fmt(a,n);
+  if(y==='10'){a=1;e++;}
+  return tex?F(fmt(a,n))+raw`\cdot10^{${e}}`:fmt(a,n)+' × 10'+supers(e);
+ }
+ return F(fmt(x,n));
+}
+const texUnits={'g/mol':raw`\mathrm{g\,mol^{-1}}`,'kg/mol':raw`\mathrm{kg\,mol^{-1}}`,'mol⁻¹':raw`\mathrm{mol^{-1}}`,'l/mol':raw`\mathrm{l\,mol^{-1}}`,'ml/mol':raw`\mathrm{ml\,mol^{-1}}`,'cm³/mol':raw`\mathrm{cm^3\,mol^{-1}}`,'dm³/mol':raw`\mathrm{dm^3\,mol^{-1}}`,'m³/mol':raw`\mathrm{m^3\,mol^{-1}}`,'g/l':raw`\mathrm{g\,l^{-1}}`,'g/cm³':raw`\mathrm{g\,cm^{-3}}`,'kg/m³':raw`\mathrm{kg\,m^{-3}}`,'kg/l':raw`\mathrm{kg\,l^{-1}}`,'m³':raw`\mathrm{m^3}`,'cm³':raw`\mathrm{cm^3}`,'dm³':raw`\mathrm{dm^3}`};
+const U=u=>u?(texUnits[u]||raw`\mathrm{${u}}`):'', eq=x=>'<div class="equation">\\['+x+'\\]</div>';
+const val=(x,k,n=5)=>formatNumber(x,n,true)+(U(unit(k))?raw`\;`+U(unit(k)):'');
+const formulas=[
+ ['Molární hmotnost',raw`M=\frac{m}{n}`],['Molární objem',raw`V_m=\frac{V}{n}`],['Počet částic',raw`N=nN_A`],['Hustota',raw`\rho=\frac{m}{V}`]];
+function typeset(){
+ if(!window.MathJax?.typesetPromise)return;
+ queue=queue.catch(()=>{}).then(()=>MathJax.startup.promise).then(()=>MathJax.typesetPromise([$('solution'),$('formula-list'),$('constant-values')])).catch(()=>{});
+}
+function insert(id,html){const e=$(id);window.MathJax?.typesetClear?.([e]);e.innerHTML=html;}
+window.addEventListener('load',typeset);
+function refreshScenario(){
+ const s=active();
+ s.scenario=C.scenario(mode,s.i,s.j,s.known);
+ s.input={...s.scenario.edition};
+}
+function generate(first=false){
+ const s=active(),length=C.bank[mode].length;
+ if(!s.bag?.length){
+  s.bag=Array.from({length},(_,i)=>i);
+  for(let i=length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s.bag[i],s.bag[j]]=[s.bag[j],s.bag[i]];}
+  if(first){s.bag.splice(s.bag.indexOf(0),1);s.bag.unshift(0);}
+  if(s.bag[0]===s.i)s.bag.push(s.bag.shift());
+ }
+ s.i=s.bag.shift();s.j=first?3:Math.floor(Math.random()*6);
+ if(s.auto&&!first){
+  const pool=C.defaultSets[mode], i=Math.floor(Math.random()*pool.length);
+  s.known=[...pool[i]];
+ }
+ s.manual=false;s.answers={};refreshScenario();
+ $('answer-details').open=false;$('solution-details').open=false;
+ render();
+}
+function renderPick(){
+ const s=active(), keys=C.selectable(mode);
+ $('pick').innerHTML=order.filter(k=>keys.includes(k)).map(k=>'<label data-k="'+k+'"><input type="checkbox" value="'+k+'" '+(s.known.includes(k)?'checked':'')+'><span class="symbol" aria-hidden="true">'+symbols[k]+'</span><span class="pick-name">'+label(k)+'<span class="relation-count"></span></span></label>').join('');
+}
+function renderFields(){
+ const s=active();
+ $('known-values').innerHTML=s.known.map(k=>{
+  const choices=Object.keys(C.units[k]),select=choices.length===1?'<span>bez jednotky</span>':'<select data-key="'+k+'" aria-label="Jednotka: '+label(k)+'">'+choices.map(u=>'<option '+(s.input[k].u===u?'selected':'')+'>'+u+'</option>').join('')+'</select>';
+  return '<div class="value"><label for="in-'+k+'">'+label(k)+'</label><input id="in-'+k+'" inputmode="'+(k==='N'?'text':'decimal')+'" type="text" autocomplete="off" data-key="'+k+'" placeholder="'+(k==='N'?'např. 3,01e23':'Hodnota')+'">'+select+'</div>';
+ }).join('')||'<p class="muted small">Nejdřív zaškrtni známou veličinu.</p>';
+ for(const k of s.known)$('in-'+k).value=s.input[k].value;
+}
+function constants(){
+ insert('constant-values',eq(raw`N_A=6{,}022,140,76\cdot10^{23}\;\mathrm{mol^{-1}}`)+(mode==='gas'?eq(raw`V_m\approx22{,}4\;\mathrm{l\,mol^{-1}}`)+'<p class="muted small">Normální podmínky zde znamenají 0 °C a 101,325 kPa. Plyn považujeme za ideální. V příkladech počítej s hodnotou 22,4 l/mol.</p>':'<p class="muted small">Molární objem pevných látek a kapalin závisí na látce. Počítáme s objemem samotného materiálu, bez mezer a dutin.</p>'));
+ insert('formula-list',formulas.map(([name,value])=>'<div><p class="small">'+name+'</p>'+eq(value)+'</div>').join(''));
+}
+function storyFor(given,wants){
+ const s=active(), item=s.scenario,part=s.manual?'částic':item.kind;
+ const story=s.manual?(mode==='gas'?'Vzorek plynu bereme jako ideální při normálních podmínkách.':'Máme vzorek látky.'):item.intro+(mode==='gas'?' Plyn uvažuj jako ideální za normálních podmínek.':'');
+ const end=mode==='gas'?' za normálních podmínek':'';
+ const entries=s.known.filter(k=>k in given).map(k=>{
+  const a=s.input[k],v=a.u?formatNumber(read(a.value),9)+' '+a.u:formatNumber(read(a.value),7);
+  return {m:'Vzorek má hmotnost '+v,M:'Molární hmotnost je '+v,n:'Vzorek obsahuje '+v+' látky',N:'Ve vzorku je '+v+' '+part,V:'Jeho objem'+end+' je '+v,Vm:'Molární objem této látky je '+v,r:'Hustota'+end+' je '+v}[k]+'.';
+ });
+ const acc={m:'hmotnost',M:'molární hmotnost',n:'látkové množství',N:'počet '+part,V:mode==='gas'?'normální objem':'objem',Vm:'molární objem',r:mode==='gas'?'hustotu za normálních podmínek':'hustotu'};
+ const question=wants.length?' Vypočítej '+niceList(wants.map(k=>acc[k]))+'.':'';
+ return story+(entries.length?' '+entries.join(' '):'')+question;
+}
+function expression(step, values){
+ const join=x=>x.map(([k])=>values?raw`\left(${val(values[k],k,k==='A'?9:5)}\right)`:char(k)).join(raw`\cdot `);
+ const top=join(step.terms.filter(([,p])=>p>0)),bottom=join(step.terms.filter(([,p])=>p<0));
+ const terms=bottom?raw`\frac{${top||'1'}}{${bottom}}`:top;
+ if(C.precision(step.coef,1))return terms;
+ // Show actual constants rather than the collapsed number for the only fused coefficients.
+ if(C.precision(step.coef,C.A))return raw`N_A\cdot `+terms;
+ if(C.precision(step.coef,1/C.A))return raw`\frac1{N_A}\cdot `+terms;
+ if(C.precision(step.coef,C.B))return raw`V_m\cdot `+terms;
+ if(C.precision(step.coef,1/C.B))return raw`\frac1{V_m}\cdot `+terms;
+ if(C.precision(step.coef,C.B/C.A))return raw`\frac{V_m}{N_A}\cdot `+terms;
+ if(C.precision(step.coef,C.A/C.B))return raw`\frac{N_A}{V_m}\cdot `+terms;
+ return formatNumber(step.coef,5,true)+raw`\cdot `+terms;
+}
+function solutions(given,wants){
+ const s=active();
+ const conv=s.known.filter(k=>C.units[k][s.input[k].u]!==1||s.input[k].u!==unit(k)).map(k=>eq(char(k)+'='+formatNumber(read(s.input[k].value),9,true)+raw`\;`+U(s.input[k].u)+'='+val(given[k],k,9))).join('');
+ return (conv?'<p><strong>Převod jednotek</strong></p>'+conv:'')+C.derive(mode,given,wants).map(step=>{
+  const start=step.rels.map(x=>eq(x.tex)).join('');
+  const target=char(step.k), algebra=expression(step,null), numeric=expression(step,step.values);
+  const primary=val(step.value,step.k);
+  const alt=C.alt(mode,step.k), equivalent=alt!==unit(step.k)?raw`\quad(\approx ${formatNumber(step.value/C.units[step.k][alt],5,true)}\;${U(alt)})`:'';
+  return '<div class="step"><p><strong>'+label(step.k)+'</strong></p>'+start+eq(target+'='+algebra+'='+numeric+raw`\approx`+primary+equivalent)+'</div>';
+ }).join('')+'<p class="muted small">Mezivýsledky se při výpočtu nezaokrouhlují.</p>';
+}
+function sync(){
+ const s=active(), w=C.determined(mode,s.known), given={},bad=[];
+ for(const node of $('pick').querySelectorAll('label')){
+  const k=node.dataset.k,n=w.includes(k)?C.shortest(mode,s.known,k).length:0,mark=node.querySelector('.relation-count');
+  node.querySelector('input').disabled=n>0;node.dataset.computed=String(n>0);mark.textContent=n?' ('+n+')':'';
+  if(n){const words=n===1?'1 vztah':n<=4?n+' vztahy':n+' vztahů';node.title=words;mark.setAttribute('aria-label',words);}
+  else{node.removeAttribute('title');mark.removeAttribute('aria-label');}
+ }
+ for(const k of s.known){
+  const a=s.input[k], x=read(a.value)*C.units[k][a.u],valid=x>0&&x<1e50&&x>1e-20;
+  $('in-'+k).setAttribute('aria-invalid',String(!valid));if(valid)given[k]=x;else bad.push(k);
+ }
+ const compute=C.allValues(mode,given), usable=!bad.length&&w.length>0&&w.every(k=>k in compute);
+ const p=document.createElement('p');p.textContent=storyFor(given,usable?w:[]);$('problem').replaceChildren(p);
+ $('problem-note').textContent=bad.length?'Doplň platné kladné hodnoty.':!w.length?'Přidej známou veličinu.':!usable?'Uprav zadané hodnoty.':'';
+ $('solution-panel').hidden=$('answer-box').hidden=!usable;
+ s.answers={};$('feedback').textContent='';s.current=null;
+ if(usable){
+  s.current={w,compute};
+  $('answer-fields').innerHTML=w.map(k=>{
+   const u=C.alt(mode,k);
+   return '<div class="answer-row"><label for="answer-'+k+'">'+label(k)+'</label><input id="answer-'+k+'" data-key="'+k+'" type="text" inputmode="'+(k==='N'?'text':'decimal')+'" autocomplete="off" '+(k==='N'?'placeholder="např. 3,01e23"':'')+'><span class="small">'+u+'</span><small id="result-'+k+'" hidden></small></div>';
+  }).join('');
+  insert('solution',solutions(given,w));
+ }else{insert('solution','');$('answer-fields').replaceChildren();}
+ typeset();
+}
+function render(){
+ $('solid').setAttribute('aria-pressed',mode==='solid');$('gas').setAttribute('aria-pressed',mode==='gas');$('auto').checked=active().auto;
+ renderPick();renderFields();constants();sync();
+}
+function switchTo(next,update){
+ if(mode===next)return;mode=next;
+ if(update)history.replaceState(null,'',location.pathname+location.search+(mode==='gas'?'#plyn':''));
+ if(!active().scenario)generate(true);else render();
+ $('answer-details').open=false;$('solution-details').open=false;
+}
+$('generate').onclick=()=>generate();
+$('solid').onclick=()=>switchTo('solid',true);$('gas').onclick=()=>switchTo('gas',true);
+window.addEventListener('hashchange',()=>switchTo(location.hash==='#plyn'?'gas':'solid',false));
+$('auto').onchange=e=>{active().auto=e.target.checked;};
+$('pick').addEventListener('change',ev=>{
+ const el=ev.target,k=el.value,s=active();
+ if(el.checked&&C.determined(mode,s.known).includes(k)){el.checked=false;return;}
+ if(el.checked&&!s.known.includes(k)){s.known.push(k);if(s.manual)s.input[k]={value:'',u:C.alt(mode,k)};}
+ else s.known=s.known.filter(x=>x!==k);
+ s.auto=false;$('auto').checked=false;
+ if(!s.manual)refreshScenario();
+ renderFields();sync();
+});
+$('known-values').addEventListener('input',ev=>{
+ const k=ev.target.dataset.key;if(!k||ev.target.tagName!=='INPUT')return;
+ const initial=!active().manual;active().manual=true;active().input[k].value=ev.target.value;
+ if(initial&&$('pick').querySelector('[data-k=N] .pick-name'))$('pick').querySelector('[data-k=N] .pick-name').firstChild.textContent=label('N');
+ sync();
+});
+$('known-values').addEventListener('change',ev=>{
+ const k=ev.target.dataset.key;if(!k||ev.target.tagName!=='SELECT')return;
+ const a=active().input[k],x=read(a.value);
+ if(Number.isFinite(x)){a.value=fmt(x*C.units[k][a.u]/C.units[k][ev.target.value],9);$('in-'+k).value=a.value;}
+ a.u=ev.target.value;sync();
+});
+$('answer-fields').addEventListener('input',ev=>{const k=ev.target.dataset.key;if(k){$('result-'+k).hidden=true;$('feedback').textContent='';}});
+$('check').onclick=()=>{
+ const {w,compute}=active().current||{w:[]};let count=0,ok=0;
+ for(const k of w){
+  const input=$('answer-'+k).value.trim(),result=$('result-'+k);
+  if(!input){result.hidden=true;continue;}
+  const x=read(input),v=compute[k]/C.units[k][C.alt(mode,k)],good=Number.isFinite(x)&&C.precision(x,v,.01);
+  count++;if(good)ok++;result.hidden=false;result.className=good?'success':'error';
+  result.textContent=good?'Správně.':Number.isFinite(x)?'Zkontroluj výpočet a jednotku.':'Zadej číslo bez jednotky.';
+ }
+ $('feedback').textContent=count?'Správně '+ok+' z '+count+' zadaných odpovědí.':'Zadej alespoň jeden výsledek.';
+};
+generate(true);
+})();
+</script>
+</body></html>

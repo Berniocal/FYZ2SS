@@ -1,1 +1,45 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fyzika 2 SŠ</title><style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;color:#172b3c;background:#f3f6fa}header{background:#173b59;color:#fff;padding:45px max(6vw,calc((100vw - 1000px)/2)) 36px}h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.2}header p{color:#d6e7f3;margin:8px 0 0}main{max-width:1000px;margin:auto;padding:28px 18px}h2{font-size:23px;margin:0 0 15px}.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}.topic{display:flex;align-items:center;gap:18px;text-decoration:none;color:inherit;background:white;border:1px solid #d8e2eb;border-radius:15px;padding:22px;box-shadow:0 3px 12px #183d5710}.topic:hover,.topic:focus-visible{border-color:#176b9b;box-shadow:0 4px 18px #183d5720;outline:none}.topic svg{width:66px;height:66px;flex:none}.topic h3{margin:0;font-size:21px;color:#174f77}.topic p{margin:4px 0 0;color:#536779;font-size:14px}.arrow{margin-left:auto;color:#176b9b;font-size:24px}
 
+[hidden]{display:none!important}.view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0 0 12px;border-bottom:1px solid #d8e2eb}.view-tabs a{padding:9px 16px;min-height:44px;background:white;color:#174f77;border:1px solid #c5d5e0;border-radius:9px;text-decoration:none;font-weight:650;line-height:1.55}.view-tabs a:hover{border-color:#176b9b}.view-tabs a[aria-selected="true"]{background:#173b59;color:white;border-color:#173b59}.view-tabs a:focus-visible{outline:2px solid #176b9b;outline-offset:3px}.view-panel+.view-panel{margin-top:24px}.view-panel[hidden]+.view-panel{margin-top:0}
+</style></head><body><header><h1>Fyzika 2 SŠ</h1><p>Výukové materiály pro druhý ročník střední školy</p></header><main>
+<nav class="view-tabs" aria-label="Typ výukových materiálů">
+  <a id="tab-vyklad" href="#vyklad">Výklad</a>
+  <a id="tab-generatory" href="#generatory">Generátory příkladů</a>
+</nav>
+<section id="vyklad" class="view-panel" aria-label="Výklad">
+  <h2>Molekulová fyzika a termika</h2><div class="topics"><a class="topic" href="./molarni-veliciny/"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="34" cy="36" r="23" fill="#edf6fc" stroke="#8eb9d5" stroke-width="2"/><path d="M34 36L52 21" stroke="#176b9b" stroke-width="2.5"/><circle cx="52" cy="21" r="4.5" fill="#173b59"/><path d="M52 21L36 3M36 3L37 12M36 3L45 5" fill="none" stroke="#087c64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="36" r="2.5" fill="#173b59"/></svg><div><h3>Molární veličiny</h3><p>Látkové množství, částice, molární hmotnost a objem</p><p>Výukový zápis</p></div><span class="arrow" aria-hidden="true">›</span></a></div>
+</section>
+<section id="generatory" class="view-panel" aria-label="Generátory příkladů">
+  <h2>Molekulová fyzika a termika</h2><div class="topics"><a class="topic" href="./molarni-veliciny/generator/"><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="13" y="12" width="46" height="48" rx="8" fill="#edf6fc" stroke="#8eb9d5" stroke-width="2"/><circle cx="36" cy="33" r="13" fill="none" stroke="#176b9b" stroke-width="2.5"/><path d="M36 33l9-10M31 53h10M39 17l7 6-1-8" fill="none" stroke="#087c64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Generátor: Molární veličiny</h3><p>Pevné látky a kapaliny · ideální plyn</p><p>Slovní úlohy · vlastní veličiny · řešení a vzorce</p></div><span class="arrow" aria-hidden="true">›</span></a></div>
+</section>
+</main><script>
+(()=>{
+  const list=document.querySelector('.view-tabs'),tabs=[...list.querySelectorAll('a')],panels=tabs.map(t=>document.getElementById(t.hash.slice(1)));
+  function select(index,focus=false,update=false){
+    tabs.forEach((tab,i)=>{
+      const active=i===index;
+      tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panels[i].hidden=!active;
+    });
+    if(update&&location.hash!==tabs[index].hash)history.pushState(null,'',tabs[index].hash);
+    if(focus)tabs[index].focus();
+  }
+  function fromUrl(){select(location.hash==='#generatory'?1:0);}
+  list.setAttribute('role','tablist');
+  tabs.forEach((tab,index)=>{
+    const panel=panels[index];
+    tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);
+    panel.removeAttribute('aria-label');panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
+    tab.addEventListener('click',e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+      e.preventDefault();select(index,true,true);
+    });
+    tab.addEventListener('keydown',e=>{
+      const next={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+      if(next!==undefined){e.preventDefault();select(next,true,true);}
+    });
+  });
+  window.addEventListener('popstate',fromUrl);window.addEventListener('hashchange',fromUrl);
+  fromUrl();
+})();
+</script></body></html>
