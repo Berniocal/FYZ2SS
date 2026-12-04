@@ -34,7 +34,32 @@ for(const m of models){
 assert.equal(E.rounded(.072941,true),.0729);
 assert.equal(E.rounded(.125),.125);
 assert.equal(E.rounded(8,true),8);
-const pass=models[0],cases=E.plans(pass,['m','v0','v1','p','c']);
-assert.equal(cases.dT.cost,3);
-assert(E.solve(pass,{m:.025,v0:20,v1:60,p:.25,c:400},cases.dT).error);
+assert.equal(HeatMechanical.length,12);
+assert.equal(new Set(HeatMechanical.map(m=>m.title)).size,12);
+for(const m of HeatMechanical){
+ const a=m.sample(0);
+ assert.equal(m.active.length+m.zeros.length,4);
+ assert(new Set(Array.from({length:3},(_,i)=>m.story([],String,m.sample(i).scene))).size===3);
+ for(let i=0;i<60;i++){
+  const {values:v}=m.sample(i);
+  const energy=k=>v[k]??0;
+  assert(v.loss>0);
+  assert(E.close(v.loss,energy('K1')+energy('P1')-energy('K2')-energy('P2')));
+  for(const k of m.zeros)assert(!(k in a.values)&&m.balanceIntro.zeroFormula.includes('=0'));
+ }
+}
+const kk=HeatMechanical.find(m=>m.id==='balance-K-K');
+const keys=['m','v1','v2','p','c'],cases=E.plans(kk,keys);
+assert.equal(cases.dT.cost,5);
+assert(E.solve(kk,{m:.25,v1:4,v2:8,p:.25,c:400},cases.dT).error);
+const fall=HeatMechanical.find(m=>m.id==='balance-P-K');
+const dropped={m:1,h1:40,v2:20,p:.5,c:400};
+assert.equal(E.solve(fall,dropped,E.plans(fall,Object.keys(dropped)).dT).values.dT,.25);
+for(const [i,m] of HeatCal.entries()){
+ const cap=Object.values(m.quantities).filter(q=>q.unit==='J/K').map(q=>q.tex);
+ assert.deepEqual(cap,i?['C_k']:[]);
+ const law=m.equations[0],latex=x=>E.tex(x,k=>m.quantities[k].tex);
+ assert.equal(latex(law.left),'m_1\\cdot c_1\\cdot \\left(T_1 - T\\right)');
+ assert.equal(latex(law.right),'m_2\\cdot c_2\\cdot \\left(T - T_2\\right)'+(i?' + C_k\\cdot \\left(T - T_2\\right)':''));
+}
 console.log(tested+' dopočtů, zpětných dosazení a odvození ověřeno.');

@@ -66,12 +66,13 @@ function fields(){
 }
 function equations(){
  const constants=Object.entries(m.constants??{}).map(([k,v])=>inline(symbol(k)+'='+show(v,meta(k).unit,true))).join(', ');
+ const base=m.balanceIntro?'<div class="formula-chip"><strong>Obecná bilance mechanické energie</strong>'+eq(m.balanceIntro.equation)+'</div>':'';
  const list=m.equations.filter(e=>e.display!==false).map(e=>{
   const first=e.steps?.[0],math=first?first:{left:e.left,right:e.right};
   return '<div class="formula-chip"><strong>'+esc(e.title)+'</strong>'+eq(E.tex(math.left,symbol)+'='+E.tex(math.right,symbol))+'</div>';
  }).join('');
- insert($('formula-list'),list);
- const theory=tab==='cond'?'Ustálené vedení homogenní vrstvou. τ je čas, ΔT je rozdíl teplot povrchů.':tab==='cal'?'Teplo přechází z teplejšího tělesa na chladnější. Změna o 1 K odpovídá změně o 1 °C.':'Změna o 1 K odpovídá změně o 1 °C. Podíly v energetické bilanci dosazujeme jako desetinná čísla.';
+ insert($('formula-list'),base+list);
+ const theory=tab==='cond'?'Ustálené vedení homogenní vrstvou. τ je čas, ΔT je rozdíl teplot povrchů.':tab==='cal'?'Teplo přechází z teplejšího tělesa na chladnější. Změna o 1 K odpovídá změně o 1 °C.':'Celkový úbytek mechanické energie a teplo připadající jen na těleso jsou stejné, jen když se tělesu předá celý úbytek. Změna o 1 K odpovídá změně o 1 °C.';
  insert($('model-note'),'<p class="note">'+esc(theory)+(constants?' Počítejte s '+constants+'.':'')+'</p>');
 }
 function question(targets){
@@ -167,12 +168,16 @@ function solution(){
   }
   return out;
  }).join('');
- insert($('solution-content'),html+'<p class="note">Při výpočtu používáme plnou přesnost. Rovnítko s tečkou označuje zaokrouhlení.</p>');
+ const intro=m.balanceIntro;
+ const usesBalance=m.balanceIntro&&wants.some(k=>inverse[k].path.some(step=>step.e.left==='loss'));
+ const preface=usesBalance?'<div class="step"><strong>Obecná bilance mechanické energie</strong>'+eq(intro.equation)+(intro.zeroFormula?note(esc(intro.reason))+eq(intro.zeroFormula):'')+'</div>':'';
+ insert($('solution-content'),preface+html+'<p class="note">Při výpočtu používáme plnou přesnost. Rovnítko s tečkou označuje zaokrouhlení.</p>');
 }
 function draw(){
  const inverse=picks();fields();equations();problem(inverse);
  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tab===tab)));
  $('family-wrap').hidden=tab!=='energy';$('vessel-wrap').hidden=tab!=='cal';$('vessel').checked=calVessel;$('family').value=family;
+ $('current-family').textContent=tab==='energy'&&family==='mix'?'Právě teď: '+m.title:'';
 }
 function switchTab(next,hash=true){
  if(!tabs.includes(next))next='energy';
@@ -186,8 +191,7 @@ $('family').innerHTML='<option value="mix">Střídat typy úloh</option>'+mechan
 $('family').onchange=e=>{family=e.target.value;switchTab('energy',false);};
 $('vessel').onchange=e=>{calVessel=e.target.checked;switchTab('cal',false);};
 $('generate').onclick=()=>{
- const before=get(m);
- if(tab==='energy'&&family==='mix'&&before.auto){
+ if(tab==='energy'&&family==='mix'){
   mixIndex=(mixIndex+1)%mechanical.length;m=mechanical[mixIndex];
   $('solution').open=false;$('answer-details').open=false;
   if(!S.has(m.id))fresh(true);else fresh(false);

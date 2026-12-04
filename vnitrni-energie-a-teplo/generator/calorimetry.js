@@ -5,20 +5,17 @@ const q=(name,tex,unit,storyUnit)=>({name,tex,unit,...(storyUnit?{storyUnit}:{})
 const common={
  mh:q('hmotnost teplejšího tělesa','m_1','kg','g'),
  ch:q('měrná tepelná kapacita teplejšího tělesa','c_1','J/(kg·K)'),
- th:q('počáteční teplota teplejšího tělesa','t_1','°C'),
+ th:q('počáteční teplota teplejšího tělesa','T_1','°C'),
  mc:q('hmotnost chladnější kapaliny','m_2','kg','g'),
  cc:q('měrná tepelná kapacita chladnější kapaliny','c_2','J/(kg·K)'),
- tc:q('počáteční teplota chladnější kapaliny','t_2','°C'),
- t:q('výsledná teplota','t','°C'),
- dh:q('ochlazení teplejšího tělesa','\\Delta t_1','K'),
- dc:q('ohřátí chladnější kapaliny','\\Delta t_2','K'),
- h:q('tepelná kapacita teplejšího tělesa','C_1','J/K'),
- l:q('tepelná kapacita chladnější kapaliny','C_2','J/K'),
+ tc:q('počáteční teplota chladnější kapaliny','T_2','°C'),
+ t:q('výsledná teplota','T','°C'),
+ dh:q('ochlazení teplejšího tělesa','\\Delta T_1','K'),
+ dc:q('ohřátí chladnější kapaliny','\\Delta T_2','K'),
  heat:q('teplo odevzdané teplejším tělesem','Q_1','J')
 };
 const heatVessel={
  Ck:q('tepelná kapacita kalorimetru','C_k','J/K'),
- k:q('celková tepelná kapacita kapaliny a kalorimetru','C_{\\mathrm{p}}','J/K'),
  Ql:q('teplo přijaté kapalinou','Q_2','J'),
  Qk:q('teplo přijaté kalorimetrem','Q_k','J')
 };
@@ -42,27 +39,36 @@ const riseValues=[5,6.5,8,9,9.5,10,11.5,12];
 const near=x=>Number(x.toFixed(9));
 const how=(note,left,right)=>({note,left,right});
 function create(vessel){
- const qCold=vessel?'k':'l';
- const warm=E.m('h',E.d('th','t')),cold=E.m(qCold,E.d('t','tc'));
+ const hot=E.m('mh','ch'), liquid=E.m('mc','cc'), heatIn=vessel?E.p(liquid,'Ck'):liquid;
+ const dh=E.d('th','t'),dc=E.d('t','tc');
+ const warm=E.m(hot,dh), cold=vessel?E.p(E.m(liquid,dc),E.m('Ck',dc)):E.m(liquid,dc);
+ const initial=E.p(E.m(hot,'th'),E.m(heatIn,'tc'));
+ const total=vessel?E.p(hot,liquid,'Ck'):E.p(hot,liquid);
+ const expandedCold=vessel?E.p(E.d(E.m(liquid,'t'),E.m(liquid,'tc')),E.d(E.m('Ck','t'),E.m('Ck','tc'))):E.d(E.m(liquid,'t'),E.m(liquid,'tc'));
+ const expandedWarm=E.d(E.m(hot,'th'),E.m(hot,'t'));
+ const movedLeft=vessel?E.p(E.m(hot,'th'),E.m(liquid,'tc'),E.m('Ck','tc')):initial;
+ const movedRight=vessel?E.p(E.m(hot,'t'),E.m(liquid,'t'),E.m('Ck','t')):E.p(E.m(hot,'t'),E.m(liquid,'t'));
+ const law=vessel?'Odevzdané teplo se rovná součtu tepla přijatého kapalinou a kalorimetrem.':'Odevzdané teplo se rovná teplu přijatému kapalinou.';
+ const finalT=E.over(movedLeft,total);
  const equations=[
-  eq('Tepelná kapacita teplejšího tělesa','h',E.m('mh','ch')),
-  eq('Tepelná kapacita chladnější kapaliny','l',E.m('mc','cc')),
-  ...(vessel?[eq('Kapacita ohřívané kapaliny a kalorimetru se sčítá','k',E.p('l','Ck'))]:[]),
-  eq('Teplejší těleso chladne','dh',E.d('th','t')),
-  eq('Chladnější kapalina se ohřívá','dc',E.d('t','tc')),
-  eq('Teplo odevzdávané teplejším tělesem','heat',E.m('h','dh')),
-  eq(vessel?'Totéž teplo přijme kapalina i kalorimetr dohromady':'Totéž teplo přijme chladnější kapalina','heat',E.m(qCold,'dc')),
+  eq('Kalorimetrická rovnice',warm,cold),
+  eq('Výsledná teplota z kalorimetrické rovnice','t',finalT,{display:false,steps:[
+    how(law,warm,cold),
+    how('Na obou stranách roznásobíme závorky.',expandedWarm,expandedCold),
+    how('K oběma stranám přičteme členy, které jsou na některé straně se záporným znaménkem.',movedLeft,movedRight),
+    how('Na pravé straně vytkneme výslednou teplotu.',movedLeft,E.m(total,'t')),
+    how('Obě strany vydělíme výrazem v závorce.','t',finalT)
+  ]}),
+  eq('Teplejší těleso chladne','dh',dh),
+  eq('Chladnější kapalina se ohřívá','dc',dc),
+  eq('Teplo odevzdané teplejším tělesem','heat',E.m(hot,'dh')),
+  eq(vessel?'Totéž teplo přijme kapalina i kalorimetr dohromady':'Totéž teplo přijme chladnější kapalina','heat',
+   vessel?E.p(E.m(liquid,'dc'),E.m('Ck','dc')):E.m(liquid,'dc')),
   ...(vessel?[
-   eq('Teplo přijaté kapalinou','Ql',E.m('l','dc')),
+   eq('Teplo přijaté kapalinou','Ql',E.m(liquid,'dc')),
    eq('Teplo přijaté kalorimetrem','Qk',E.m('Ck','dc')),
    eq('Odevzdané teplo je součtem přijatých tepel','heat',E.p('Ql','Qk'))
-  ]:[]),
-  eq('Kalorimetrická rovnice a výsledná teplota','t',E.over(E.p(E.m('h','th'),E.m(qCold,'tc')),E.p('h',qCold)),{cost:2,steps:[
-    how(vessel?'Odevzdané teplo se rovná teplu přijatému kapalinou a kalorimetrem.':'Odevzdané teplo se rovná teplu přijatému kapalinou.',warm,cold),
-    how('Na obou stranách roznásobíme závorky.',E.d(E.m('h','th'),E.m('h','t')),E.d(E.m(qCold,'t'),E.m(qCold,'tc'))),
-    how('K oběma stranám přičteme záporné členy s opačným znaménkem. Na pravé straně vytkneme výslednou teplotu.',E.p(E.m('h','th'),E.m(qCold,'tc')),E.m(E.p('h',qCold),'t')),
-    how('Obě strany vydělíme součtem tepelných kapacit.', 't',E.over(E.p(E.m('h','th'),E.m(qCold,'tc')),E.p('h',qCold)))
-  ]})
+  ]:[])
  ];
  const orig=['mh','ch','th','mc','cc','tc'];
  const withC=xs=>vessel?[...xs,'Ck']:xs;
@@ -75,9 +81,8 @@ function create(vessel){
   withC(['mh','ch','th','mc','tc','t']),
   withC(['mh','ch','th','mc','cc','t']),
   ...(vessel?[[...orig,'t']]:[]),
-  [ 'h',qCold,'th','tc' ],
-  [ 'h','th','t' ],
-  [ qCold,'t','tc' ]
+  ['mh','ch','th','t'],
+  withC(['mc','cc','t','tc'])
  ];
  function sample(index=0){
   const i=Math.abs(Math.trunc(index)||0),scene=i%variants.length, v=variants[scene], j=Math.floor(i/variants.length);
@@ -85,16 +90,13 @@ function create(vessel){
   const dc=riseValues[(scene*3+j)%riseValues.length];
   const h=near(v.mh*v.ch),l=near(v.mc*v.cc),k=l+(vessel?v.Ck:0);
   const dh=near(k*dc/h),t=near(tc+dc),th=near(t+dh),heat=near(k*dc);
-  const values={mh:v.mh,ch:v.ch,mc:v.mc,cc:v.cc,tc,th,t,dh,dc,h,l,heat};
-  if(vessel)Object.assign(values,{Ck:v.Ck,k,Ql:near(l*dc),Qk:near(v.Ck*dc)});
+  const values={mh:v.mh,ch:v.ch,mc:v.mc,cc:v.cc,tc,th,t,dh,dc,heat};
+  if(vessel)Object.assign(values,{Ck:v.Ck,Ql:near(l*dc),Qk:near(v.Ck*dc)});
   return {values,scene};
  }
  const other={
   dh:x=>'Teplejší těleso se ochladilo o '+x+'.',
   dc:x=>'Kapalina se ohřála o '+x+'.',
-  h:x=>'Tepelná kapacita teplejšího tělesa je '+x+'.',
-  l:x=>'Tepelná kapacita samotné chladnější kapaliny je '+x+'.',
-  k:x=>'Kapalina a kalorimetr mají dohromady tepelnou kapacitu '+x+'.',
   heat:x=>'Teplejší těleso odevzdalo '+x+' tepla.',
   Ql:x=>'Samotná kapalina přijala '+x+' tepla.',
   Qk:x=>'Samotný kalorimetr přijal '+x+' tepla.'
