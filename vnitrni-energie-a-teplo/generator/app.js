@@ -45,9 +45,10 @@ function use(k){
  state.known=known;state.auto=false;draw();
  requestAnimationFrame(()=>$('var-'+k)?.focus({preventScroll:true}));
 }
+const shownQuantity=k=>!m.hiddenQuantities?.includes(k);
 function picks(){
  const s=get(m),inverse=E.plans(m,s.known);
- const p=Object.keys(m.quantities).filter(k=>!(k in (m.constants??{}))).map(k=>{
+ const p=Object.keys(m.quantities).filter(k=>shownQuantity(k)&&!(k in (m.constants??{}))).map(k=>{
   const is=s.known.includes(k),plan=inverse[k];
   return '<label data-computed="'+Boolean(plan)+'"><input id="var-'+k+'" type="checkbox" '+(is?'checked':'')+(plan?' disabled aria-description="Veličinu lze dopočítat"':'')+'><span>'+caption(k)+(plan?' <span class="relation-count">('+plan.cost+')</span>':'')+'</span></label>';
  }).join('');
@@ -82,7 +83,7 @@ function question(targets){
  return 'Určete '+niceList(targets.map(k=>esc(meta(k).ask??meta(k).name.toLocaleLowerCase('cs-CZ')).replace(/^hmotnost /,'hmotnost ').replace(/^výsledná teplota/,'výslednou teplotu').replace(/^počáteční teplota/,'počáteční teplotu').replace(/^změna teploty/,'změnu teploty').replace(/^počáteční polohová energie/,'počáteční polohovou energii').replace(/^kinetická energie/,'kinetickou energii').replace(/^energie přijatá /,'energii přijatou ').replace(/^energie ztracená /,'energii ztracenou ').replace(/^měrná tepelná kapacita/,'měrnou tepelnou kapacitu').replace(/^tepelná kapacita/,'tepelnou kapacitu').replace(/^celková tepelná kapacita/,'celkovou tepelnou kapacitu').replace(/^doba /,'dobu ').replace(/^plocha /,'plochu ').replace(/^tloušťka /,'tloušťku ').replace(/^výška /,'výšku ')))+'.';
 }
 function targets(inverse){
- const s=get(m),keys=Object.keys(inverse), preferred=(m.targets??[]).filter(k=>inverse[k]), wanted=m.targets?.[s.setIndex];
+ const s=get(m),keys=Object.keys(inverse).filter(shownQuantity), preferred=(m.targets??[]).filter(k=>inverse[k]), wanted=m.targets?.[s.setIndex];
  if(!keys.length)return [];
  if(s.auto)return [wanted&&inverse[wanted]?wanted:preferred[0]??keys[0]];
  return [...new Set([...preferred,...keys])].slice(0,3);

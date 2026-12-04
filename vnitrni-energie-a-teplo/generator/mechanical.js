@@ -65,12 +65,12 @@ const raw={
 };
 function create([start,end,rows,stories],typeIndex){
  const a=strengths[start].map(k=>k+'1'),b=strengths[end].map(k=>k+'2'),active=[...a,...b],zeros=terms.filter(k=>!active.includes(k)),hasP=active.some(k=>k.startsWith('P'));
- const keys=active.map(k=>inputs[k]),phys=['m',...keys];
+ const keys=active.map(k=>inputs[k]),half=['half'];
  const quantities=Object.fromEntries(['m',...keys,...active,...(hasP?['g']:[]),'loss','p','po','Q','c','dT'].map(k=>[k,base[k]]));
  const title=a.map(k=>plain[k]).join(' + ')+(b.length?' − '+(b.length>1?'('+b.map(k=>plain[k]).join(' + ')+')':plain[b[0]]):' − 0');
- const termEquations=active.map(k=>k[0]==='K'?eq(base[k].name,k,['/',['*','m',['^',inputs[k],2]],2]):eq(base[k].name,k,['*','m','g',inputs[k]]));
+ const termEquations=active.map(k=>k[0]==='K'?eq(base[k].name,k,['*',half,'m',['^',inputs[k],2]]):eq(base[k].name,k,['*','m','g',inputs[k]]));
  // First expand only the energy terms present in the two states, then factor out the same mass.
- const perTerm=k=>k[0]==='K'?['/',['^',inputs[k],2],2]:['*','g',inputs[k]];
+ const perTerm=k=>k[0]==='K'?['*',half,['^',inputs[k],2]]:['*','g',inputs[k]];
  const perMass=minus(a.map(perTerm),b.map(perTerm));
  const expanded=minus(a.map(k=>termEquations.find(e=>e.left===k).right),b.map(k=>termEquations.find(e=>e.left===k).right));
  const thermal=['*','m','c','dT'];
@@ -88,13 +88,13 @@ function create([start,end,rows,stories],typeIndex){
   eq('Část vzniklého tepla připadá na těleso','Q',['*','p','loss']),
   eq('Energie přijatá tělesem při ohřevu','Q',['*','m','c','dT'])];
  return {
-  id:'balance-'+start+'-'+end,title,quantities,equations,active,zeros,
+  id:'balance-'+start+'-'+end,title,quantities,equations,active,zeros, hiddenQuantities:['m'],
   balanceIntro:{equation:'Q_{\\mathrm{vzniklé}}=E_{k1}+E_{p1}-\\left(E_{k2}+E_{p2}\\right)',
    zeroFormula:zeros.map(k=>base[k].tex+'=0').join(',\\quad '),
    reason:[...new Set(zeros.map(k=>!hasP&&k[0]==='P'?'Celý sledovaný pohyb je v nulové hladině.':shut[k]))].join(' ')},
   ...(hasP?{constants:{g:10}}:{}),
-  sets:[ [...keys,'p','c'],phys,[...keys,'po','c'],active,['loss','p'],['m','c','dT','loss'] ],
-  targets:['dT','loss','dT','loss','Q','p'],
+  sets:[[...keys,'p','c'],active,[...keys,'po','c'],[...active,'p'],['loss','po'],[...keys,'c','dT']],
+  targets:['dT','loss','dT','Q','Q','p'],
   sample(i){
    const [vv1,v2,h0,h2]=rows[i%rows.length];
    const v1=start==='P'?0:vv1,h1=start==='K'?0:h0;

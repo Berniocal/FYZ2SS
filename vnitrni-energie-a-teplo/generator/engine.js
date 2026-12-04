@@ -12,7 +12,7 @@ function value(x,v){
  if(typeof x==='number')return x;
  if(typeof x==='string')return v[x];
  const [op,...src]=x, a=src.map(t=>value(t,v));
- switch(op){case '+':return a.reduce((p,q)=>p+q,0);case '-':return a[0]-a[1];case '*':return a.reduce((p,q)=>p*q,1);case '/':return a[0]/a[1];case '^':return a[0]**a[1];case 'sqrt':return Math.sqrt(a[0]);default:return NaN;}
+ switch(op){case 'half':return 1/2;case '+':return a.reduce((p,q)=>p+q,0);case '-':return a[0]-a[1];case '*':return a.reduce((p,q)=>p*q,1);case '/':return a[0]/a[1];case '^':return a[0]**a[1];case 'sqrt':return Math.sqrt(a[0]);default:return NaN;}
 }
 const factors=x=>arr(x)&&x[0]==='*'?x.slice(1):x===1?[]:[x];
 function cancel(n,d){
@@ -148,17 +148,18 @@ function f(x,tex=false){
 }
 const units={'':'','%':'\\%','°C':'{}^\\circ\\mathrm{C}','m²':'\\mathrm{m^2}','m/s²':'\\mathrm{m/s^2}','J/(kg·K)':'\\mathrm{J/(kg\\cdot K)}','W/(m·K)':'\\mathrm{W/(m\\cdot K)}'};
 const utex=u=>units[u]??'\\mathrm{'+u+'}';
-function tex(x,fmt=String,prec=0){
+function tex(x,fmt=String,prec=0,inFraction=false){
  if(!arr(x))return typeof x==='string'?fmt(x):f(x,true);
  const [op,...a]=x;
- if(op==='/')return '\\frac{'+tex(a[0],fmt)+'}{'+tex(a[1],fmt)+'}';
- if(op==='sqrt')return '\\sqrt{'+tex(a[0],fmt)+'}';
+ if(op==='half')return inFraction?'0{,}5':'\\frac{1}{2}';
+ if(op==='/')return '\\frac{'+tex(a[0],fmt,0,true)+'}{'+tex(a[1],fmt,0,true)+'}';
+ if(op==='sqrt')return '\\sqrt{'+tex(a[0],fmt,0,inFraction)+'}';
  if(op==='^'){
-  const base=typeof a[0]==='string'&&!fmt.units||typeof a[0]==='number'&&a[0]>=0?tex(a[0],fmt):'\\left('+tex(a[0],fmt)+'\\right)';
-  return base+'^{'+tex(a[1],fmt)+'}';
+  const base=typeof a[0]==='string'&&!fmt.units||typeof a[0]==='number'&&a[0]>=0?tex(a[0],fmt,0,inFraction):'\\left('+tex(a[0],fmt,0,inFraction)+'\\right)';
+  return base+'^{'+tex(a[1],fmt,0,inFraction)+'}';
  }
  const p=op==='*'?2:1,join=op==='*'?'\\cdot ':op==='+'?' + ':' - ';
- const s=a.map((t,i)=>tex(t,fmt,p+(op==='-'&&i===1?1:0))).join(join);
+ const s=a.map((t,i)=>tex(t,fmt,p+(op==='-'&&i===1?1:0),inFraction)).join(join);
  return p<prec?'\\left('+s+'\\right)':s;
 }
 function effUnit(q){return q.storyUnit==='%'?'%':q.unit;}

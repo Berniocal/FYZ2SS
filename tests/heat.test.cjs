@@ -59,8 +59,16 @@ for(const m of HeatMechanical){
   const derivation=plans.dT.path.find(s=>s.e.balance).e.steps;
   assert(derivation.some(s=>s.note.includes('vykrátí')));
  }
- const joule=m.sets[1];
- assert(joule.includes('m')&&E.plans(m,joule).loss&&!E.plans(m,joule.filter(k=>k!=='m')).loss,m.id);
+ assert.deepEqual(m.hiddenQuantities,['m']);
+ for(const [i,set] of m.sets.entries()){
+  assert(!set.includes('m')&&!m.story(set,k=>'<'+k+'>',0).includes('hmotnost'),m.id);
+  assert(E.plans(m,set)[m.targets[i]],m.id+' '+i);
+ }
+ for(const e of m.equations.filter(e=>e.left==='K1'||e.left==='K2')){
+  const tex=E.tex(e.right,k=>m.quantities[k].tex);
+  assert.equal(tex,'\\frac{1}{2}\\cdot m\\cdot v_'+e.left[1]+'^{2}');
+  assert.equal(E.tex(E.flat(e.right),k=>m.quantities[k].tex),tex);
+ }
 }
 const kk=HeatMechanical.find(m=>m.id==='balance-K-K');
 const keys=['m','v1','v2','p','c'],cases=E.plans(kk,keys);
@@ -71,9 +79,10 @@ const dropped={h1:40,v2:20,p:.5,c:400};
 assert.equal(E.solve(fall,dropped,E.plans(fall,Object.keys(dropped)).dT).values.dT,.25);
 for(const [i,m] of HeatCal.entries()){
  const cap=Object.values(m.quantities).filter(q=>q.unit==='J/K').map(q=>q.tex);
+ for(const k of ['th','tc','t','dh','dc'])assert.equal(m.quantities[k].unit,'°C');
  assert.deepEqual(cap,i?['C_k']:[]);
  const law=m.equations[0],latex=x=>E.tex(x,k=>m.quantities[k].tex);
- assert.equal(latex(law.left),'m_1\\cdot c_1\\cdot \\left(T_1 - T\\right)');
- assert.equal(latex(law.right),'m_2\\cdot c_2\\cdot \\left(T - T_2\\right)'+(i?' + C_k\\cdot \\left(T - T_2\\right)':''));
+ assert.equal(latex(law.left),'m_1\\cdot c_1\\cdot \\left(t_1 - t\\right)');
+ assert.equal(latex(law.right),'m_2\\cdot c_2\\cdot \\left(t - t_2\\right)'+(i?' + C_k\\cdot \\left(t - t_2\\right)':''));
 }
 console.log(tested+' dopočtů, zpětných dosazení a odvození ověřeno.');

@@ -5,13 +5,13 @@ const q=(name,tex,unit,storyUnit)=>({name,tex,unit,...(storyUnit?{storyUnit}:{})
 const common={
  mh:q('hmotnost teplejšího tělesa','m_1','kg','g'),
  ch:q('měrná tepelná kapacita teplejšího tělesa','c_1','J/(kg·K)'),
- th:q('počáteční teplota teplejšího tělesa','T_1','°C'),
+ th:q('počáteční teplota teplejšího tělesa','t_1','°C'),
  mc:q('hmotnost chladnější kapaliny','m_2','kg','g'),
  cc:q('měrná tepelná kapacita chladnější kapaliny','c_2','J/(kg·K)'),
- tc:q('počáteční teplota chladnější kapaliny','T_2','°C'),
- t:q('výsledná teplota','T','°C'),
- dh:q('ochlazení teplejšího tělesa','\\Delta T_1','K'),
- dc:q('ohřátí chladnější kapaliny','\\Delta T_2','K'),
+ tc:q('počáteční teplota chladnější kapaliny','t_2','°C'),
+ t:q('výsledná teplota','t','°C'),
+ dh:q('ochlazení teplejšího tělesa','\\Delta t_1','°C'),
+ dc:q('ohřátí chladnější kapaliny','\\Delta t_2','°C'),
  heat:q('teplo odevzdané teplejším tělesem','Q_1','J')
 };
 const heatVessel={
