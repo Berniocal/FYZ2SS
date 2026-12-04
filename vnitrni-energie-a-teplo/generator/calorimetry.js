@@ -1,0 +1,138 @@
+/* Calorimetry: ideal thermal balance, with or without the vessel. */
+(function(root){
+'use strict';
+const q=(name,tex,unit,storyUnit)=>({name,tex,unit,...(storyUnit?{storyUnit}:{})});
+const common={
+ mh:q('hmotnost teplejšího tělesa','m_1','kg','g'),
+ ch:q('měrná tepelná kapacita teplejšího tělesa','c_1','J/(kg·K)'),
+ th:q('počáteční teplota teplejšího tělesa','t_1','°C'),
+ mc:q('hmotnost chladnější kapaliny','m_2','kg','g'),
+ cc:q('měrná tepelná kapacita chladnější kapaliny','c_2','J/(kg·K)'),
+ tc:q('počáteční teplota chladnější kapaliny','t_2','°C'),
+ t:q('výsledná teplota','t','°C'),
+ dh:q('ochlazení teplejšího tělesa','\\Delta t_1','K'),
+ dc:q('ohřátí chladnější kapaliny','\\Delta t_2','K'),
+ h:q('tepelná kapacita teplejšího tělesa','C_1','J/K'),
+ l:q('tepelná kapacita chladnější kapaliny','C_2','J/K'),
+ heat:q('teplo odevzdané teplejším tělesem','Q_1','J')
+};
+const heatVessel={
+ Ck:q('tepelná kapacita kalorimetru','C_k','J/K'),
+ k:q('celková tepelná kapacita kapaliny a kalorimetru','C_{\\mathrm{p}}','J/K'),
+ Ql:q('teplo přijaté kapalinou','Q_2','J'),
+ Qk:q('teplo přijaté kalorimetrem','Q_k','J')
+};
+const eq=(title,left,right,extra)=>({title,left,right,...extra});
+const E={
+ p:(...a)=>['+',...a],
+ m:(...a)=>['*',...a],
+ d:(a,b)=>['-',a,b],
+ over:(a,b)=>['/',a,b],
+};
+const variants=[
+ {subject:'ocelový váleček',object:'ocelový váleček',genitive:'ocelového válečku',liquid:'voda',acc:'vodu',liqGen:'vody',topic:'V laboratoři',mh:.28,ch:450,mc:.12,cc:4200,Ck:126},
+ {subject:'hliníkový hranol',object:'hliníkový hranol',genitive:'hliníkového hranolu',liquid:'voda',acc:'vodu',liqGen:'vody',topic:'Při měření v hodině fyziky',mh:.20,ch:900,mc:.15,cc:4200,Ck:90},
+ {subject:'měděný váleček',object:'měděný váleček',genitive:'měděného válečku',liquid:'rostlinný olej',acc:'rostlinný olej',liqGen:'rostlinného oleje',topic:'Při školním pokusu',mh:.40,ch:390,mc:.234,cc:2000,Ck:78},
+ {subject:'mosazné závaží',object:'mosazné závaží',genitive:'mosazného závaží',liquid:'olej',acc:'olej',liqGen:'oleje',topic:'Při laboratorním měření',mh:.25,ch:380,mc:.190,cc:2000,Ck:95},
+ {subject:'keramický vzorek',object:'keramický vzorek',genitive:'keramického vzorku',liquid:'voda',acc:'vodu',liqGen:'vody',topic:'Při porovnávání materiálů',mh:.25,ch:840,mc:.15,cc:4200,Ck:105},
+ {subject:'ocelová matice',object:'ocelovou matici',genitive:'ocelové matice',liquid:'olej',acc:'olej',liqGen:'oleje',topic:'V laboratoři',mh:.30,ch:460,mc:.207,cc:2000,Ck:69}
+];
+const tcValues=[16,18,19.5,20,21,22.5,23,24];
+const riseValues=[5,6.5,8,9,9.5,10,11.5,12];
+const near=x=>Number(x.toFixed(9));
+const how=(note,left,right)=>({note,left,right});
+function create(vessel){
+ const qCold=vessel?'k':'l';
+ const warm=E.m('h',E.d('th','t')),cold=E.m(qCold,E.d('t','tc'));
+ const equations=[
+  eq('Tepelná kapacita teplejšího tělesa','h',E.m('mh','ch')),
+  eq('Tepelná kapacita chladnější kapaliny','l',E.m('mc','cc')),
+  ...(vessel?[eq('Kapacita ohřívané kapaliny a kalorimetru se sčítá','k',E.p('l','Ck'))]:[]),
+  eq('Teplejší těleso chladne','dh',E.d('th','t')),
+  eq('Chladnější kapalina se ohřívá','dc',E.d('t','tc')),
+  eq('Teplo odevzdávané teplejším tělesem','heat',E.m('h','dh')),
+  eq(vessel?'Totéž teplo přijme kapalina i kalorimetr dohromady':'Totéž teplo přijme chladnější kapalina','heat',E.m(qCold,'dc')),
+  ...(vessel?[
+   eq('Teplo přijaté kapalinou','Ql',E.m('l','dc')),
+   eq('Teplo přijaté kalorimetrem','Qk',E.m('Ck','dc')),
+   eq('Odevzdané teplo je součtem přijatých tepel','heat',E.p('Ql','Qk'))
+  ]:[]),
+  eq('Kalorimetrická rovnice a výsledná teplota','t',E.over(E.p(E.m('h','th'),E.m(qCold,'tc')),E.p('h',qCold)),{cost:2,steps:[
+    how(vessel?'Odevzdané teplo se rovná teplu přijatému kapalinou a kalorimetrem.':'Odevzdané teplo se rovná teplu přijatému kapalinou.',warm,cold),
+    how('Na obou stranách roznásobíme závorky.',E.d(E.m('h','th'),E.m('h','t')),E.d(E.m(qCold,'t'),E.m(qCold,'tc'))),
+    how('K oběma stranám přičteme záporné členy s opačným znaménkem. Na pravé straně vytkneme výslednou teplotu.',E.p(E.m('h','th'),E.m(qCold,'tc')),E.m(E.p('h',qCold),'t')),
+    how('Obě strany vydělíme součtem tepelných kapacit.', 't',E.over(E.p(E.m('h','th'),E.m(qCold,'tc')),E.p('h',qCold)))
+  ]})
+ ];
+ const orig=['mh','ch','th','mc','cc','tc'];
+ const withC=xs=>vessel?[...xs,'Ck']:xs;
+ const sets=[
+  withC(orig),
+  withC(['mh','th','mc','cc','tc','t']),
+  withC(['ch','th','mc','cc','tc','t']),
+  withC(['mh','ch','th','cc','tc','t']),
+  withC(['mh','ch','mc','cc','tc','t']),
+  withC(['mh','ch','th','mc','tc','t']),
+  withC(['mh','ch','th','mc','cc','t']),
+  ...(vessel?[[...orig,'t']]:[]),
+  [ 'h',qCold,'th','tc' ],
+  [ 'h','th','t' ],
+  [ qCold,'t','tc' ]
+ ];
+ function sample(index=0){
+  const i=Math.abs(Math.trunc(index)||0),scene=i%variants.length, v=variants[scene], j=Math.floor(i/variants.length);
+  const tc=tcValues[(scene+j*3)%tcValues.length];
+  const dc=riseValues[(scene*3+j)%riseValues.length];
+  const h=near(v.mh*v.ch),l=near(v.mc*v.cc),k=l+(vessel?v.Ck:0);
+  const dh=near(k*dc/h),t=near(tc+dc),th=near(t+dh),heat=near(k*dc);
+  const values={mh:v.mh,ch:v.ch,mc:v.mc,cc:v.cc,tc,th,t,dh,dc,h,l,heat};
+  if(vessel)Object.assign(values,{Ck:v.Ck,k,Ql:near(l*dc),Qk:near(v.Ck*dc)});
+  return {values,scene};
+ }
+ const other={
+  dh:x=>'Teplejší těleso se ochladilo o '+x+'.',
+  dc:x=>'Kapalina se ohřála o '+x+'.',
+  h:x=>'Tepelná kapacita teplejšího tělesa je '+x+'.',
+  l:x=>'Tepelná kapacita samotné chladnější kapaliny je '+x+'.',
+  k:x=>'Kapalina a kalorimetr mají dohromady tepelnou kapacitu '+x+'.',
+  heat:x=>'Teplejší těleso odevzdalo '+x+' tepla.',
+  Ql:x=>'Samotná kapalina přijala '+x+' tepla.',
+  Qk:x=>'Samotný kalorimetr přijal '+x+' tepla.'
+ };
+ function story(known,show,scene){
+  const s=variants[scene]??variants[0],has=k=>known.includes(k),parts=[];
+  const place=vessel?'kalorimetru':'dobře izolované nádoby';
+  parts.push(s.topic+' ponořili '+s.object+' do '+place+' s '+(s.liquid==='voda'?'vodou':s.liquid==='rostlinný olej'?'rostlinným olejem':'olejem')+'.');
+  if(vessel)parts.push('Kalorimetr měl na začátku stejnou teplotu jako '+s.liquid+'. Teplo předané okolí zanedbejte.');
+  else parts.push('Teplo přijaté nádobou i okolím zanedbejte.');
+  if(has('mh')&&has('th'))parts.push('Teplejší vzorek měl hmotnost '+show('mh')+' a počáteční teplotu '+show('th')+'.');
+  else if(has('mh'))parts.push('Hmotnost '+s.genitive+' byla '+show('mh')+'.');
+  else if(has('th'))parts.push('Počáteční teplota '+s.genitive+' byla '+show('th')+'.');
+  if(has('mc')&&has('tc'))parts.push('Chladnější kapalina měla hmotnost '+show('mc')+' a počáteční teplotu '+show('tc')+'.');
+  else if(has('mc'))parts.push('Hmotnost '+s.liqGen+' byla '+show('mc')+'.');
+  else if(has('tc'))parts.push('Počáteční teplota '+s.liqGen+' byla '+show('tc')+'.');
+  if(has('ch'))parts.push('Měrná tepelná kapacita '+s.genitive+' je '+show('ch')+'.');
+  if(has('cc'))parts.push('Měrná tepelná kapacita '+s.liqGen+' je '+show('cc')+'.');
+  if(has('Ck'))parts.push('Tepelná kapacita kalorimetru je '+show('Ck')+'.');
+  if(has('t'))parts.push('Po ustálení se naměřila teplota '+show('t')+'.');
+  for(const [key,line] of Object.entries(other))if(has(key))parts.push(line(show(key)));
+  return parts.join(' ');
+ }
+ function validate(v){
+  const has=k=>v[k]!==undefined;
+  const fail=(a,b)=>has(a)&&has(b)&&v[a]<=v[b];
+  for(const k of Object.keys({...common,...(vessel?heatVessel:{})})){
+    if(!has(k))continue;
+    if(!Number.isFinite(v[k]))return 'Zadejte konečnou číselnou hodnotu.';
+    if(['th','tc','t'].includes(k)?v[k]<=-273.15:v[k]<=0)
+      return ['th','tc','t'].includes(k)?'Teplota musí být vyšší než −273,15 °C.':'Hmotnosti, kapacity, teplo i teplotní rozdíly musí být kladné.';
+  }
+  if(fail('th','tc')||fail('th','t')||fail('t','tc'))return 'Výsledná teplota musí ležet mezi oběma počátečními teplotami.';
+  return null;
+ }
+ return {id:vessel?'cal-vessel':'cal',title:vessel?'S kalorimetrem':'Bez započtení kalorimetru',
+  quantities:{...common,...(vessel?heatVessel:{})}, equations,sample,story,sets,
+  targets:['t','ch','mh','mc',...(vessel?['Ck','Qk']:[]),'heat','th','tc','cc'],validate};
+}
+root.HeatCal=[create(false),create(true)];
+})(globalThis);
