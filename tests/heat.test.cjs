@@ -48,12 +48,26 @@ for(const m of HeatMechanical){
   for(const k of m.zeros)assert(!(k in a.values)&&m.balanceIntro.zeroFormula.includes('=0'));
  }
 }
+for(const m of HeatMechanical){
+ for(const i of [0,2]){
+  const set=m.sets[i],v=m.sample(0).values,known=Object.fromEntries(set.map(k=>[k,v[k]]));
+  assert(!set.includes('m')&&!m.story(set,k=>'<'+k+'>',0).includes('hmotnost'),m.id);
+  const plans=E.plans(m,set);
+  assert(plans.dT&&!plans.loss&&!plans.Q,m.id);
+  const formula=E.flat(E.combine(plans.dT,'dT'));
+  assert(!E.refs(formula).includes('m')&&E.close(E.value(formula,{...m.constants,...known}),v.dT),m.id);
+  const derivation=plans.dT.path.find(s=>s.e.balance).e.steps;
+  assert(derivation.some(s=>s.note.includes('vykrátí')));
+ }
+ const joule=m.sets[1];
+ assert(joule.includes('m')&&E.plans(m,joule).loss&&!E.plans(m,joule.filter(k=>k!=='m')).loss,m.id);
+}
 const kk=HeatMechanical.find(m=>m.id==='balance-K-K');
 const keys=['m','v1','v2','p','c'],cases=E.plans(kk,keys);
 assert.equal(cases.dT.cost,5);
 assert(E.solve(kk,{m:.25,v1:4,v2:8,p:.25,c:400},cases.dT).error);
 const fall=HeatMechanical.find(m=>m.id==='balance-P-K');
-const dropped={m:1,h1:40,v2:20,p:.5,c:400};
+const dropped={h1:40,v2:20,p:.5,c:400};
 assert.equal(E.solve(fall,dropped,E.plans(fall,Object.keys(dropped)).dT).values.dT,.25);
 for(const [i,m] of HeatCal.entries()){
  const cap=Object.values(m.quantities).filter(q=>q.unit==='J/K').map(q=>q.tex);

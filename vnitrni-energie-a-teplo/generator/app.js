@@ -152,7 +152,7 @@ function solution(){
   const pl=inverse[k], vals=solved[k].values;
   if(solStyle==='one'){
    let explanation='';
-   if(verbose)for(const e of pl.path)explanation+='<div class="step"><strong>'+esc(e.e.title)+'</strong>'+methods(e,true)+(e.steps.length?'':line(e.k,E.flat(e.expr)))+'</div>';
+   if(verbose)for(const e of pl.path)explanation+='<div class="step"><strong>'+esc(e.e.title)+'</strong>'+methods(e,true)+(e.steps.length||e.e.steps?.length?'':line(e.k,E.flat(e.expr)))+'</div>';
    const x=E.combine(pl,k,verbose?(e,partial)=>{
     if(e.k!==k)explanation+=note('Do vzorce dosadíme vztah pro '+inline(symbol(e.k))+'.')+line(k,E.flat(partial));
    }:null), math=E.flat(x);
@@ -169,7 +169,7 @@ function solution(){
   return out;
  }).join('');
  const intro=m.balanceIntro;
- const usesBalance=m.balanceIntro&&wants.some(k=>inverse[k].path.some(step=>step.e.left==='loss'));
+ const usesBalance=m.balanceIntro&&wants.some(k=>inverse[k].path.some(step=>step.e.left==='loss'||step.e.balance));
  const preface=usesBalance?'<div class="step"><strong>Obecná bilance mechanické energie</strong>'+eq(intro.equation)+(intro.zeroFormula?note(esc(intro.reason))+eq(intro.zeroFormula):'')+'</div>':'';
  insert($('solution-content'),preface+html+'<p class="note">Při výpočtu používáme plnou přesnost. Rovnítko s tečkou označuje zaokrouhlení.</p>');
 }

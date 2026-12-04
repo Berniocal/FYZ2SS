@@ -69,7 +69,21 @@ function create([start,end,rows,stories],typeIndex){
  const quantities=Object.fromEntries(['m',...keys,...active,...(hasP?['g']:[]),'loss','p','po','Q','c','dT'].map(k=>[k,base[k]]));
  const title=a.map(k=>plain[k]).join(' + ')+(b.length?' − '+(b.length>1?'('+b.map(k=>plain[k]).join(' + ')+')':plain[b[0]]):' − 0');
  const termEquations=active.map(k=>k[0]==='K'?eq(base[k].name,k,['/',['*','m',['^',inputs[k],2]],2]):eq(base[k].name,k,['*','m','g',inputs[k]]));
- const equations=[...termEquations,eq('Úbytek mechanické energie','loss',minus(a,b)),
+ // First expand only the energy terms present in the two states, then factor out the same mass.
+ const perTerm=k=>k[0]==='K'?['/',['^',inputs[k],2],2]:['*','g',inputs[k]];
+ const perMass=minus(a.map(perTerm),b.map(perTerm));
+ const expanded=minus(a.map(k=>termEquations.find(e=>e.left===k).right),b.map(k=>termEquations.find(e=>e.left===k).right));
+ const thermal=['*','m','c','dT'];
+ const result=['*',['/','p','c'],perMass];
+ const temperature=eq('Změna teploty bez znalosti hmotnosti','dT',result,{cost:active.length+3,display:false,balance:true,steps:[
+   {note:'Teplo připadající na těleso dosadíme do vztahu pro jeho ohřev.',left:thermal,right:['*','p','loss']},
+   {note:'Za úbytek mechanické energie dosadíme jen nenulové členy obou stavů.',left:thermal,right:['*','p',minus(a,b)]},
+   {note:'Dosadíme vztahy pro kinetickou a polohovou energii podle toho, které členy v bilanci zůstaly.',left:thermal,right:['*','p',expanded]},
+   {note:'Ze všech členů na pravé straně vytkneme stejnou hmotnost tělesa.',left:thermal,right:['*','p','m',perMass]},
+   {note:'Obě strany vydělíme hmotností tělesa. Hmotnost se vykrátí, takže ji k výpočtu změny teploty nepotřebujeme.',left:['*','c','dT'],right:['*','p',perMass]},
+   {note:'Obě strany vydělíme měrnou tepelnou kapacitou tělesa.',left:'dT',right:result}
+ ]});
+ const equations=[temperature,...termEquations,eq('Úbytek mechanické energie','loss',minus(a,b)),
   eq('Podíly pro těleso a okolí dají dohromady jeden celek',['+','p','po'],1),
   eq('Část vzniklého tepla připadá na těleso','Q',['*','p','loss']),
   eq('Energie přijatá tělesem při ohřevu','Q',['*','m','c','dT'])];
@@ -79,7 +93,7 @@ function create([start,end,rows,stories],typeIndex){
    zeroFormula:zeros.map(k=>base[k].tex+'=0').join(',\\quad '),
    reason:[...new Set(zeros.map(k=>!hasP&&k[0]==='P'?'Celý sledovaný pohyb je v nulové hladině.':shut[k]))].join(' ')},
   ...(hasP?{constants:{g:10}}:{}),
-  sets:[ [...phys,'p','c'],phys,[...phys,'po','c'],active,['loss','p'],['m','c','dT','loss'] ],
+  sets:[ [...keys,'p','c'],phys,[...keys,'po','c'],active,['loss','p'],['m','c','dT','loss'] ],
   targets:['dT','loss','dT','loss','Q','p'],
   sample(i){
    const [vv1,v2,h0,h2]=rows[i%rows.length];
@@ -106,7 +120,9 @@ function create([start,end,rows,stories],typeIndex){
     k[0]==='K'&&v.m>0&&v[inputs[k]]>0?v.m*v[inputs[k]]**2/2:
     k[0]==='P'&&v.m>0&&v[inputs[k]]>0?v.m*v.g*v[inputs[k]]:undefined);
    const x=terms.map(e);
-   if(x.every(Number.isFinite)&&x[0]+x[1]<=x[2]+x[3])return 'Konečná mechanická energie musí být menší než počáteční.';
+   const specific=terms.map(k=>!active.includes(k)?0:Number.isFinite(v[inputs[k]])?(k[0]==='K'?v[inputs[k]]**2/2:v.g*v[inputs[k]]):undefined);
+   const nonPositive=x=>x.every(Number.isFinite)&&x[0]+x[1]<=x[2]+x[3];
+   if(nonPositive(x)||nonPositive(specific))return 'Konečná mechanická energie musí být menší než počáteční.';
    if(start==='P'&&end==='B'||start==='P'&&end==='P'||start==='B'&&end==='P'||start==='B'&&end==='B'){
     if(v.h1!==undefined&&v.h2!==undefined&&v.h1<=v.h2||x[1]!==undefined&&x[3]!==undefined&&x[1]<=x[3])return 'V tomto příkladu musí být koncová výška menší než počáteční.';
    }
