@@ -77,15 +77,15 @@ const modes=[
  family('rhoMass','Tlak s dopočtem hustoty',['pRho','density'],['p','m','V'], '',{require:['density']}),
  family('pressureSpeed','Tlak s výpočtem rychlosti',['pRho','speedM'],['p','T','rho'],'speed',{require:['pRho','speedM']})]},
 {id:'rovnice',label:'Stavová rovnice',cards:['mol','particles','mass','gasRho'],note:'Používej absolutní tlak a termodynamickou teplotu. Zadané °C se před dosazením přepočítají na K.',flags:[['pressure','Přidávat výpočet tlaku z pohybu molekul'],['speed','Přidávat výpočet střední kvadratické rychlosti']],families:[
- family('mol','Přes látkové množství',['mol'],['p','V','n','T']),
+ family('mol','Přes látkové množství',['mol'],['n','p','V','T']),
  family('particles','Přes počet částic',['particles'],['p','V','N','T']),
  family('mass','Přes hmotnost a molární hmotnost',['mass'],['p','V','m','M','T']),
  family('gasRho','Přes hustotu',['gasRho'],['p','rho','M','T']),
  family('withPressure','Stav a tlak z pohybu molekul',['mol','pRho'],['n','V','T','rho'],'pressure',{require:['mol','pRho']}),
- family('withSpeed','Stav a rychlost molekul',['mol','speedM'],['v','n','V','M'],'speed',{require:['mol','speedM']}),
+ family('withSpeed','Stav a rychlost molekul',['mol','speedM'],['v','n','V','M','p'],'speed',{require:['mol','speedM']}),
  family('full','Stav, tlak a rychlost',['mol','pRho','speedM'],['n','V','M','rho'],'pressure speed',{require:['mol','pRho','speedM'],seeds:{n:[['rho','p','M','V']],V:[['rho','p','M','n']],M:[['rho','p','V','n']],rho:[['p','M','V','n']]}})]},
 {id:'deje',label:'Děje v plynu',cards:['general','isot','isob','isoc','adiaP','adiaT'],note:'Uvažujeme stejné množství plynu. U vratné adiabaty je Q = 0 a platí Poissonovy vztahy; samotné Q = 0 k jejich použití nestačí.',flags:[['start','Přidávat výpočet výchozího stavu ze stavové rovnice']],families:[
- family('isot','Izotermický děj',['isot'],['p1','p2','V1','V2']),
+ family('isot','Izotermický děj',['isot'],['p2','p1','V1','V2']),
  family('isob','Izobarický děj',['isob'],['V1','V2','T1','T2']),
  family('isoc','Izochorický děj',['isoc'],['p1','p2','T1','T2']),
  family('adiaP','Adiabatický děj: tlak a objem',['adiaP'],['p1','p2','V1','V2']),
