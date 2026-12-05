@@ -36,9 +36,18 @@ assert.equal(E.rounded(.125),.125);
 assert.equal(E.rounded(8,true),8);
 assert.equal(HeatMechanical.length,12);
 assert.equal(new Set(HeatMechanical.map(m=>m.title)).size,12);
+const overview=globalThis.HeatMechanicalOverview.map(entry=>entry[1]);
+assert.equal(overview[1],'E_k=\\frac{1}{2}\\cdot m\\cdot v^{2}');
+assert.equal(overview[2],'E_p=m\\cdot g\\cdot h');
+assert(overview[0].includes('E_{k1}+E_{p1}-\\left(E_{k2}+E_{p2}\\right)'));
+assert.match(overview.at(-1),/v_1.*h_1.*-\\left\(.*v_2.*h_2/);
+
 for(const m of HeatMechanical){
  const a=m.sample(0);
  assert.equal(m.active.length+m.zeros.length,4);
+ const balance=m.equations.find(e=>e.left==="loss");
+ assert.deepEqual(E.refs(balance.right),m.active);
+ assert.equal(m.balanceIntro.equation,overview[0]);
  assert(new Set(Array.from({length:3},(_,i)=>m.story([],String,m.sample(i).scene))).size===3);
  for(let i=0;i<60;i++){
   const {values:v}=m.sample(i);

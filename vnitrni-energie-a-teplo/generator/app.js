@@ -67,12 +67,12 @@ function fields(){
 }
 function equations(){
  const constants=Object.entries(m.constants??{}).map(([k,v])=>inline(symbol(k)+'='+show(v,meta(k).unit,true))).join(', ');
- const base=m.balanceIntro?'<div class="formula-chip"><strong>Obecná bilance mechanické energie</strong>'+eq(m.balanceIntro.equation)+'</div>':'';
- const list=m.equations.filter(e=>e.display!==false).map(e=>{
+ const chip=(title,formula,wide=false)=>'<div class="formula-chip'+(wide?' formula-wide':'')+'"><strong>'+esc(title)+'</strong>'+eq(formula)+'</div>';
+ const list=m.balanceIntro?window.HeatMechanicalOverview.map(args=>chip(...args)):m.equations.filter(e=>e.display!==false).map(e=>{
   const first=e.steps?.[0],math=first?first:{left:e.left,right:e.right};
-  return '<div class="formula-chip"><strong>'+esc(e.title)+'</strong>'+eq(E.tex(math.left,symbol)+'='+E.tex(math.right,symbol))+'</div>';
- }).join('');
- insert($('formula-list'),base+list);
+  return chip(e.title,E.tex(math.left,symbol)+'='+E.tex(math.right,symbol));
+ });
+ insert($('formula-list'),list.join(''));
  const theory=tab==='cond'?'Ustálené vedení homogenní vrstvou. τ je čas, ΔT je rozdíl teplot povrchů.':tab==='cal'?'Teplo přechází z teplejšího tělesa na chladnější. Změna o 1 K odpovídá změně o 1 °C.':'Celkový úbytek mechanické energie a teplo připadající jen na těleso jsou stejné, jen když se tělesu předá celý úbytek. Změna o 1 K odpovídá změně o 1 °C.';
  insert($('model-note'),'<p class="note">'+esc(theory)+(constants?' Počítejte s '+constants+'.':'')+'</p>');
 }
