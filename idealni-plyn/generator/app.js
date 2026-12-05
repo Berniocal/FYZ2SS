@@ -1,10 +1,10 @@
 (function(){
 'use strict';
 const G=window.Gas,M=G.modes,V=G.V,S=String.raw,$=id=>document.getElementById(id);
-const state=M.map(m=>({family:'mix',flags:{},lastFamily:null,goal:m.families[0].goals[0],keys:[],auto:true}));
+const state=M.map(()=>({flags:{},condition:'isot',keys:[],auto:false,preview:null}));
 let tab=Math.max(0,M.findIndex(m=>location.hash==='#'+m.id)),current=null,mode='steps',settingFamily=null;
 const inline=t=>S`\(${t}\)`,block=t=>S`<div class="equation">\[${t}\]</div>`,num=G.num;
-const fmt=(x,u='')=>G.numberTex(x)+S`${u?'\\,'+G.unit(u):''}`;
+const fmt=(x,u='')=>G.numberTex(x)+(u?S`\,${G.unit(u)}`:'');
 const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 let queued=false;
 function math(){
@@ -13,65 +13,101 @@ function math(){
  requestAnimationFrame(async()=>{queued=false;const mj=window.MathJax;if(mj?.typesetPromise){try{await mj.typesetPromise();}catch(e){console.warn(e);}}});
 }
 window.addEventListener('load',math);
-function validFamilies(goal){const s=state[tab];return M[tab].families.filter(f=>G.available(f,goal,s.flags));}
-function allFamilies(){const s=state[tab];return validFamilies().filter(f=>s.family==='mix'||s.family===f.id);}
-function choices(f,goal){return G.choices(f,goal);}
-function familyForNew(){
- const s=state[tab], eligible=allFamilies().filter(f=>f.goals.includes(s.goal));
- if(!eligible.length)return null;
- if(!s.auto){return settingFamily&&eligible.includes(settingFamily)?settingFamily:eligible[0];}
- const combined=eligible.filter(f=>f.flag);
- const simple=eligible.filter(f=>!f.flag);
- const pool=combined.length&&simple.length?(Math.random()<0.45?combined:simple):eligible;
- const novel=pool.filter(x=>x!==settingFamily);
- return G.random(novel.length?novel:pool);
+const conditions=[['isot','Izotermický'],['isob','Izobarický'],['isoc','Izochorický'],['adia','Adiabatický'],['general','Obecný']];
+const tileOrder=[
+ ['T','v','m0','M','E','T2','v2'],
+ ['p','rho','v','Nv','m0','N','V','m','T','M'],
+ ['p','V','T','n','N','m','M','rho','v','m0'],
+ ['p1','p2','V1','V2','T1','T2','kap','n'],
+ ['W','p','dv','dp','Q1','Q2','eta','Th','Tc','ec']
+];
+function model(keys,preview){
+ const s=state[tab];let r=[],id=preview||'',graph=false;
+ if(tab===0)r=['speed','speedM','mass0','thermal','energy','speedRatioDirect'];
+ if(tab===1)r=['pRho','pMicro','density','concentration','microDensity',...(s.flags.speed?['speedM','speed','mass0']:[])];
+ if(tab===2)r=['mol','particles','mass','gasRho','amount','count','density',...(s.flags.pressure?['pRho','pMicro','concentration','microDensity']:[]),...(s.flags.speed?['speedM','speed','mass0']:[])];
+ if(tab===3){
+  id=s.condition==='adia'?'adiaP':s.condition;
+  r=s.condition==='adia'?['adiaP','adiaT','general']:[id];
+  if(s.flags.start)r.push('start',...(s.condition==='isot'?['startIsotherm']:s.condition==='isob'?['startIsobar']:s.condition==='isoc'?['startIsochor']:[]));
+ }
+ if(tab===4){
+  graph=keys.includes('dp')||!keys.includes('p')&&['area','cycle'].includes(id);
+  r=[graph?'area':'work','heat','eta','carnot'];
+  id=graph?'area':keys.includes('p')?'work':'heat';
+ }
+ return {id,r,graph,compare:false};
 }
-function options(el,rows,selected){
- el.replaceChildren(...rows.map(([value,name])=>{const o=new Option(name,value);o.selected=value===selected;return o;}));
+function tiles(){
+ const s=state[tab];
+ const f=model(s.keys,s.preview);
+ const vars=new Set(G.variables(f));
+ if(tab===4){vars.add('p');vars.add('dp');}
+ return [...tileOrder[tab].filter(k=>vars.has(k)),...[...vars].filter(k=>!tileOrder[tab].includes(k))];
+}
+function routeData(f,keys){
+ const goals=[],steps=[],done=new Set();
+ for(const k of tiles()){
+  if(keys.includes(k))continue;
+  const path=G.solve(f,keys,k);
+  if(!path?.length)continue;
+  goals.push(k);
+  path.forEach(r=>{if(!done.has(r.out)){done.add(r.out);steps.push(r);}});
+ }
+ return {goals,steps};
 }
 function populate(){
- const m=M[tab],s=state[tab], families=validFamilies();
- if(s.family!=='mix'&&!families.some(f=>f.id===s.family))s.family='mix';
+ const m=M[tab],s=state[tab];
  $('tabs').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
- options($('family'),[['mix','Střídat typy úloh'],...families.map(f=>[f.id,f.label])],s.family);
- const gs=[...new Set(allFamilies().flatMap(f=>f.goals))];
- if(!gs.includes(s.goal))s.goal=gs[0];
- options($('goal'),gs.map(k=>[k,V[k][1]]),s.goal);
+ $('conditions').hidden=tab!==3;
+ $('processes').replaceChildren(...(tab===3?conditions.map(([id,label])=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.process=id;b.setAttribute('aria-pressed',String(s.condition===id));
+  b.onclick=()=>{s.condition=id;s.preview=null;const allowed=tiles();s.keys=s.keys.filter(k=>allowed.includes(k));s.keys=minimal(s.keys);populate();generate();};return b;
+ }):[]));
  $('additions').replaceChildren(...(m.flags??[]).map(([id,label])=>{
   const l=document.createElement('label'),c=document.createElement('input');l.className='auto-option';c.type='checkbox';c.checked=Boolean(s.flags[id]);c.dataset.flag=id;
-  l.append(c,document.createTextNode(label));c.onchange=()=>{s.flags[id]=c.checked;settingFamily=null;s.keys=[];populate();generate();};return l;
+  l.append(c,document.createTextNode(label));c.onchange=()=>{
+   s.flags[id]=c.checked;s.preview=null;
+   const allowed=tiles();s.keys=s.keys.filter(k=>allowed.includes(k));s.keys=minimal(s.keys);populate();generate();
+  };return l;
  }));
- const cards=new Set(m.cards);for(const f of families)if(f.flag)f.r.forEach(id=>cards.add(id));
+ let cards=new Set(m.cards);
+ if(tab===3)cards=new Set([...(s.condition==='adia'?['adiaP','adiaT','general']:[s.condition]),...(s.flags.start?['start']:[])]);
+ else for(const f of m.families)if(f.flag&&G.available(f,null,s.flags))f.r.forEach(id=>cards.add(id));
+ if(tab===2&&s.flags.pressure)cards.add('pMicro');
+ if(tab===2&&s.flags.speed)cards.add('speed');
  const special=tab===0?[S`k=1{,}380\,649\cdot10^{-23}\,\mathrm{J\,K^{-1}}\qquad k=\frac{R}{N_A}`]:tab===4?[S`\eta=1-\frac{Q_2}{Q_1}`]:[];
  $('formula-list').innerHTML=[...cards].map(id=>'<div>'+block(G.rules[id].law)+'</div>').concat(special.map(x=>'<div class="formula-wide">'+block(x)+'</div>')).join('');
- $('model-note').textContent=m.note;
- $('auto').checked=s.auto;math();
+ $('model-note').textContent=m.note;$('auto').checked=s.auto;math();
 }
-function renderKnown(){
- const f=settingFamily,s=state[tab];if(!f)return;
- const possible=choices(f,s.goal);
- const relevant=G.variables(f).filter(k=>k!==s.goal);
- const fkeys=s.keys;
- $('pick').replaceChildren(...relevant.map(k=>{
-  const l=document.createElement('label'),i=document.createElement('input');
-  i.type='checkbox';i.checked=fkeys.includes(k);i.value=k;
-  const derived=!i.checked&&G.solve(f,fkeys,k)!==null;
-  const incompatible=!i.checked&&!possible.some(a=>a.includes(k)&&fkeys.every(x=>a.includes(x)));
-  i.disabled=derived||incompatible;
-  l.dataset.computed=String(i.disabled);if(i.disabled)l.title=derived?'Veličinu už lze ze zvolených známých dopočítat.':'V této kombinaci ji nelze zadat nezávisle.';
-  const txt=document.createElement('span');txt.className='symbol';txt.textContent=inline(V[k][0]);
+function minimal(keys){
+ if(!keys.length)return [];
+ const s=state[tab];
+ return keys.reduce((a,k)=>G.solve(model([...a,k],s.preview),a,k)!==null?a:[...a,k],[]);
+}
+function renderKnown(focus){
+ const s=state[tab], f=model(s.keys,s.preview);
+ const chosen=new Set(s.keys),calc=new Set(routeData(f,s.keys).goals);
+ $('pick').replaceChildren(...tiles().map(k=>{
+  const b=document.createElement('button');b.type='button';b.className='tile';b.dataset.key=k;
+  const selected=chosen.has(k),derived=calc.has(k);
+  const alternative=tab===4&&(k==='p'&&chosen.has('dp')||k==='dp'&&chosen.has('p'));
+  b.setAttribute('aria-pressed',String(selected));b.disabled=derived||alternative;b.dataset.computed=String(derived);
+  b.title=derived?'Dopočitatelná ze zadaných veličin':alternative?'Stálý tlak a rozdíl tlaků v obdélníkovém cyklu jsou dvě různé situace.':V[k][1];
+  b.setAttribute('aria-label',V[k][1]+(derived?', dopočitatelná':alternative?', jiná fyzikální situace':''));
+  const sym=document.createElement('span');sym.className='symbol';sym.textContent=inline(V[k][0]);
   const name=document.createElement('span');name.className='pick-name';name.textContent=V[k][1];
-  l.append(i,txt,name);
-  i.onchange=()=>{
-   s.auto=false;$('auto').checked=false;
-   s.keys=i.checked?[...s.keys,k]:s.keys.filter(x=>x!==k);
-   const exact=possible.find(a=>a.length===s.keys.length&&a.every(k=>s.keys.includes(k)));
-   if(exact)generate(false);
-   else{renderKnown();clear('Vyber zbývající nezávislé známé veličiny.');}
+  const mark=document.createElement('span');mark.className='tile-state';mark.textContent=selected?'Zadaná':derived?'Dopočitatelná':'';
+  b.append(sym,name,mark);
+  b.onclick=()=>{s.auto=false;s.preview=null;$('auto').checked=false;
+   s.keys=selected?s.keys.filter(x=>x!==k):[...s.keys,k];
+   generate(k);
   };
-  return l;
+  return b;
  }));
+ $('generate').disabled=!s.auto&&!calc.size;
  renderInputs();
+ if(focus){const b=$('pick').querySelector('[data-key="'+focus+'"]');if(b&&!b.disabled)b.focus({preventScroll:true});}
  math();
 }
 function renderInputs(){
@@ -100,14 +136,15 @@ const clauses={
 const asks={T:'Jakou teplotu má plyn?',v:'Jaká je střední kvadratická rychlost částic?',p:'Jaký je absolutní tlak plynu?',N:'Kolik částic je ve vzorku?',E:'Jak velká je střední kinetická energie částice?',n:'Jaké je látkové množství plynu?',W:'Jakou práci plyn vykoná?',eta:'Jaká je skutečná účinnost?',ec:'Jaká je Carnotova účinnost?'};
 const proper=s=>s[0].toLocaleUpperCase('cs')+s.slice(1);
 function story(c){
- const {f,sc,inputs,goal}=c,kind=M[tab].id;
+ const {f,sc,inputs,goals}=c,kind=M[tab].id;
+ const goal=goals[0];
  let intro;
  if(kind==='deje'){
   const item=choiceText[(/adia/i.test(f.id)?'adia':/isob/i.test(f.id)?'isob':/isoc/i.test(f.id)?'isoc':f.id)]??choiceText.general;
   intro=item[sc.variant%2];
  }else if(kind==='stroje'){
   intro=f.graph?'Modelový tepelný stroj prochází ve směru hodinových ručiček obdélníkovým cyklem v p–V diagramu.':f.id==='work'?'Plyn ve školním válci se při stálém tlaku rozpíná a zvedá zatížený píst.':['U modelového tepelného stroje sledujeme jeden celý pracovní cyklus.','Při vyhodnocení školního modelu tepelného stroje počítáme s hodnotami za jeden cyklus.'][sc.variant%2];
- }else if(f.id==='speedRatio'){
+ }else if(kind==='rychlost'&&[...goals,...inputs.map(x=>x.key)].some(k=>k==='T2'||k==='v2')){
   intro='U stejného plynu porovnáváme rychlosti částic při dvou různých teplotách.';
  }else{
   const [nom,gen]=names[sc.gas];
@@ -119,7 +156,9 @@ function story(c){
   const seg=inputs.slice(i,i+2).map(o=>clauses[o.key](inline(fmt(num(o.x,'exact'),o.unit))));
   sentences.push(proper(seg.join(' a '))+'.');
  }
- const q=f.compare?'Jaká je skutečná účinnost stroje a jaká je jeho Carnotova mez?':asks[goal]??('Urči '+V[goal][1].replace(/teplota$/, 'teplotu').replace(/konstanta$/, 'konstantu').replace(/^hustota plynu$/, 'hustotu plynu')+'.');
+ const accusative=k=>V[k][1].replace(/teplota$/, 'teplotu').replace(/konstanta$/, 'konstantu').replace(/^hustota plynu$/, 'hustotu plynu').replace(/^(počáteční|konečná) střední kvadratická rychlost$/, '$1 střední kvadratickou rychlost');
+ const items=goals.map(accusative);
+ const q=goals.length===1?(asks[goal]??('Urči '+items[0]+'.')):'Urči '+items.slice(0,-1).join(', ')+' a '+items.at(-1)+'.';
  return intro+' '+sentences.join(' ')+' '+q;
 }
 function graph(c){
@@ -133,29 +172,64 @@ function clear(t){
 function renderTask(){
  const c=current;if(!c)return;
  $('problem').innerHTML='<p class="task-text">'+story(c)+'</p>';$('figure').innerHTML=graph(c);
- $('answer-unit').textContent=G.V[c.goal][2];$('answer-label').textContent=proper(G.V[c.goal][1]);$('answer').value='';$('feedback').textContent='';
- // A comparison still computes both values; the answer field checks the quantity currently selected.
+ $('answer-rows').replaceChildren(...c.goals.map(k=>{
+  const row=document.createElement('div');row.className='answer-row';
+  const l=document.createElement('label'),i=document.createElement('input'),u=document.createElement('span');
+  i.id='answer-'+k;i.inputMode='decimal';i.type='text';l.htmlFor=i.id;l.textContent=proper(G.V[k][1]);u.className='unit';u.textContent=G.V[k][2];
+  row.append(l,i,u);return row;
+ }));
+ $('feedback').textContent='';
  $('solution').hidden=$('answer-box').hidden=false;
  $('solution').open=$('answer-box').open=false;
  renderSolution();math();
 }
-function generate(newFamily=true){
- const s=state[tab];const f=newFamily?familyForNew():settingFamily;
- if(!f){clear('Pro tuto volbu není dostupný typ úlohy.');return;}
- settingFamily=f;s.lastFamily=f;
- const options=choices(f,s.goal);
- let keys=options.find(a=>a.length===s.keys.length&&a.every(k=>s.keys.includes(k)));
- if(s.auto||!keys)keys=G.random(options);
- if(!keys){clear('Zvolenou veličinu nelze v tomto typu spočítat.');return;}
- s.keys=[...keys];
- const steps=G.infer(f,keys,s.goal);
+function autoSeed(){
+ const s=state[tab];
+ let families=M[tab].families.filter(f=>G.available(f,null,s.flags));
+ if(tab===3)families=families.filter(f=>s.condition==='adia'?/adia/i.test(f.id):f.id===s.condition||f.id==='startIsob'&&s.condition==='isob'||f.id==='startIsoch'&&s.condition==='isoc');
+ let mixed=families.filter(f=>f.flag),base=families.filter(f=>!f.flag);
+ let pool=mixed.length&&base.length?(Math.random()<0.45?mixed:base):families;
+ const others=pool.filter(x=>x.id!==s.preview);
+ if(others.length)pool=others;
+ const f=G.random(pool),goal=G.random(f.goals),chosen=G.random(G.choices(f,goal));
+ s.preview=f.id;
+ s.keys=chosen.map(k=>tab===0?({v1:'v',T1:'T'}[k]||k):k);
+ s.keys=minimal(s.keys);
+ if(tab===0&&goal==='v1')return ['v'];
+ if(tab===0&&goal==='T1')return ['T'];
+ if(f.compare)return ['eta','ec'];
+ return [goal];
+}
+function scenario(f){
+ const s=state[tab];
+ const sc=G.scene(f,M[tab]),v=sc.values;
+ if(tab===4){
+  v.W=f.graph?v.dp*v.dv:v.p*v.dv;
+  v.eta=Math.min(.3,.75*v.ec);
+  v.Q1=v.W/v.eta;v.Q2=v.Q1-v.W;
+ }
+ if(tab===3&&s.condition==='general'&&Math.abs(v.p1-v.p2)<1){
+  v.T2*=1.08;v.p2=v.p1*v.V1*v.T2/(v.T1*v.V2);
+ }
+ return sc;
+}
+function generate(focus){
+ const s=state[tab];
+ const preferred=s.auto?autoSeed():[];
+ const f=model(s.keys,s.preview);settingFamily=f;
+ const {goals:possible,steps}=routeData(f,s.keys);
+ const goals=preferred.length&&preferred.every(k=>possible.includes(k))?preferred:possible;
+ if(!goals.length){
+  clear(s.keys.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu.':'Klikni na dlaždice veličin, které mají být zadané.');renderKnown(focus);return;
+ }
  for(let i=0;i<60;i++){
-  const sc=G.scene(f,M[tab]),inputs=keys.map(k=>G.display(k,sc.values[k],sc.variant));
+  const sc=scenario(f),inputs=s.keys.map(k=>G.display(k,sc.values[k],sc.variant));
   try{
-   const values=G.calculate(f,s.goal,inputs,steps);
-   current={f,sc,inputs,steps,values,goal:s.goal};
-   setNote();renderKnown();renderTask();return;
-  }catch(e){if(i===59){clear(e.message);renderKnown();}}
+   const values=G.calculate(f,goals[0],inputs,steps);
+   if('eta' in values&&'ec' in values&&values.eta>values.ec)throw new Error('Účinnost stroje překračuje Carnotovu mez.');
+   current={f,sc,inputs,steps,values,goals};
+   setNote();renderKnown(focus);renderTask();return;
+  }catch(e){if(i===59){clear(e.message);renderKnown(focus);}}
  }
 }
 function conversion(o){
@@ -173,8 +247,8 @@ function outcome(k,val,final){
  const y=final?G.output(k,val):val, n=num(y,final?'final':'normal'), sign=same(G.inputNumber(n),y)?'=':S`\doteq`, unit=final?G.outgoingTex(k):G.unit(G.idUnit(k));
  return sign+G.numberTex(n)+(unit?S`\,${unit}`:'');
 }
-function solutionFor(c,goal){
- const own=G.solve(c.f,c.inputs.map(x=>x.key),goal);
+function solutionFor(c,goal,allSteps){
+ const own=allSteps??G.solve(c.f,c.inputs.map(x=>x.key),goal);
  const algebra=$('show-algebra').checked, tree={};
  let html='';
  const converted=new Set(),temp=Object.fromEntries(c.inputs.map(o=>[o.key,o.si]));
@@ -182,7 +256,7 @@ function solutionFor(c,goal){
  own.forEach(r=>tree[r.out]=r);
  if(mode==='steps'){
   for(const [i,r] of own.entries()){
-   const k=r.out,l=V[k][0],result=c.values[k],q=k===goal;
+   const k=r.out,l=V[k][0],result=c.values[k],q=c.goals.includes(k);
    const expanded=G.tex(r.expr,temp);
    const approximate=r.deps.some(x=>x in tree&&!same(G.inputNumber(num(temp[x],'exact')),temp[x]));
    html+='<div class="step"><p><strong>'+ (i+1)+'. '+proper(V[k][1])+'</strong></p>';
@@ -200,32 +274,39 @@ function solutionFor(c,goal){
 }
 function renderSolution(){
  if(!current)return;
- let html=solutionFor(current,current.goal);
- if(current.f.compare){const other=current.goal==='eta'?'ec':'eta';html+=solutionFor(current,other)+'<p class="note">Skutečná účinnost nepřevyšuje Carnotovu mez pro dané teploty.</p>';}
+ const c=current;
+ const tree=new Map();
+ for(const goal of c.goals)for(const r of G.solve(c.f,c.inputs.map(x=>x.key),goal))tree.set(r.out,r);
+ let html=mode==='steps'?solutionFor(c,c.goals[0],[...tree.values()]):c.goals.map(goal=>solutionFor(c,goal)).join('');
+ if(c.goals.includes('eta')&&c.goals.includes('ec'))html+='<p class="note">Skutečná účinnost nepřevyšuje Carnotovu mez pro dané teploty.</p>';
  $('solution-content').innerHTML=html;math();
 }
 $('tabs').replaceChildren(...M.map((m,i)=>{
  const b=document.createElement('button');b.type='button';b.textContent=m.label;b.dataset.tab=m.id;
- b.onclick=()=>{tab=i;settingFamily=state[tab].lastFamily;history.replaceState(null,'','#'+m.id);populate();generate();};
+ b.onclick=()=>{tab=i;history.replaceState(null,'','#'+m.id);populate();generate();};
  return b;
 }));
-$('family').onchange=()=>{const s=state[tab];s.family=$('family').value;s.keys=[];settingFamily=null;populate();generate();};
-$('goal').onchange=()=>{const s=state[tab];s.goal=$('goal').value;s.keys=s.keys.filter(k=>k!==s.goal);settingFamily=null;generate();};
 $('generate').onclick=()=>generate();
-$('auto').onchange=()=>{state[tab].auto=$('auto').checked;if(state[tab].auto)generate();};
+$('auto').onchange=()=>{const s=state[tab];s.auto=$('auto').checked;if(s.auto)generate();};
 $('apply').onclick=()=>{
  if(!current)return;
  const c=current,inputs=c.inputs.map(o=>{const x=G.inputNumber($('input-'+o.key).value);return {...o,x,si:x*o.scale+o.offset};});
- try{current={...c,inputs,values:G.calculate(c.f,c.goal,inputs,c.steps)};setNote();renderTask();}
+ try{const values=G.calculate(c.f,c.goals[0],inputs,c.steps);
+ if('eta' in values&&'ec' in values&&values.eta>values.ec)throw new Error('Účinnost stroje překračuje Carnotovu mez.');
+ current={...c,inputs,values};setNote();renderTask();}
  catch(e){setNote(e.message);$('answer-box').hidden=$('solution').hidden=true;}
 };
 $('check').onclick=()=>{
  if(!current)return;
- const answer=G.inputNumber($('answer').value),y=G.output(current.goal,current.values[current.goal]), rounded=G.inputNumber(num(y,'final'));
- const tolerance=Math.max(Math.abs(rounded-y)*1.01,Math.abs(y)*0.00055);
- const ok=Number.isFinite(answer)&&Math.abs(answer-y)<=tolerance;
- $('feedback').textContent=ok?'Správně.':Number.isFinite(answer)?'Výsledek nesedí. Zkontroluj vztah, dosazení a jednotku.':'Zadej číslo, například 1,25 nebo 1,25e-3.';
- $('feedback').className=ok?'success':'error';
+ const checks=current.goals.map(k=>{
+  const i=$('answer-'+k),a=G.inputNumber(i.value),y=G.output(k,current.values[k]),rounded=G.inputNumber(num(y,'final'));
+  const ok=Number.isFinite(a)&&Math.abs(a-y)<=Math.max(Math.abs(rounded-y)*1.01,Math.abs(y)*0.00055);
+  i.setAttribute('aria-invalid',String(i.value.trim()&&!ok?true:false));
+  return {typed:i.value.trim()!=='',ok};
+ });
+ const matched=checks.filter(x=>x.ok).length,entered=checks.filter(x=>x.typed).length;
+ $('feedback').textContent=!entered?'Zadej alespoň jeden výsledek.':matched===checks.length?'Správně.':matched+' správně z '+entered+' zadaných výsledků.';
+ $('feedback').className=matched===checks.length?'success':'error';
 };
 function changeView(m){
  mode=m;$('by-quantity').setAttribute('aria-pressed',String(m==='steps'));$('one-formula').setAttribute('aria-pressed',String(m!=='steps'));renderSolution();
