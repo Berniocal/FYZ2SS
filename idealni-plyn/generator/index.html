@@ -19,13 +19,13 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 .answer-row .unit,.value .unit{overflow-wrap:anywhere;line-height:1.15}.field-message:empty{display:none}.formula-grid .equation{overflow:auto}
 @media(max-width:390px){.modes button{width:auto}.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.modes button:first-child{grid-column:1/-1}.pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.modes button{min-height:44px}.additions{display:grid;gap:6px;margin:.65rem 0 1rem}.additions:empty{display:none}.value{grid-template-columns:1fr minmax(70px,110px) minmax(48px,72px)}.unit{font-size:.83rem}.graph{max-width:380px;color:var(--ink);display:block;width:100%;height:auto}.equation{scrollbar-width:thin}.fields{margin-top:8px}.formula-grid div{min-width:0}.pick label[data-computed=true]{opacity:.66}.step .equation{padding:0}.note{margin-top:10px}.task-text{overflow-wrap:anywhere}
+.modes button{min-height:44px}.additions{display:grid;gap:6px;margin:.65rem 0 1rem}.additions:empty{display:none}.value{grid-template-columns:1fr minmax(70px,110px) minmax(48px,72px)}.unit{font-size:.83rem}.equation{scrollbar-width:thin}.fields{margin-top:8px}.formula-grid div{min-width:0}.pick label[data-computed=true]{opacity:.66}.step .equation{padding:0}.note{margin-top:10px}.task-text{overflow-wrap:anywhere}
 
 .pick label{min-width:0;padding:7px;gap:7px}.pick label>span{min-width:0;overflow-wrap:anywhere}.pick .relation-count{margin-left:2px}.formula-grid .equation mjx-container[display=true]{margin:5px 0!important}
 .processes{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}.processes button{font-size:.82rem;padding:5px 8px}.answer-row input[aria-invalid=true]{border-color:var(--warn)}
 </style><script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
-<script defer src="engine.js?v=4"></script><script defer src="app.js?v=5"></script>
+<script defer src="engine.js?v=5"></script><script defer src="app.js?v=6"></script>
 </head><body>
 <header><a href="../../#generatory">← Fyzika 2 SŠ</a><h1>Generátor příkladů: Ideální plyn a tepelné stroje</h1><p>Molekulová fyzika a termika · 2. ročník SŠ</p></header>
 <main><nav class="modes" id="tabs" aria-label="Téma úlohy"></nav><div class="layout"><aside class="panel" aria-labelledby="setting-title">
@@ -35,7 +35,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 <div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label><label class="auto-option"><input id="auto-goal" type="checkbox"> Náhodně vybírat neznámou</label></div>
 <fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>
 <details id="manual"><summary>Zadat vlastní hodnoty</summary><div id="known-values" class="fields"></div><button id="apply" type="button">Použít vlastní hodnoty</button></details>
-</aside><div class="stack"><section class="panel"><h2>Zadání</h2><div id="problem"></div><div id="figure"></div><p id="problem-note" role="status" class="small"></p>
+</aside><div class="stack"><section class="panel"><h2>Zadání</h2><div id="problem"></div><p id="problem-note" role="status" class="small"></p>
 <details id="answer-box" hidden><summary>Zadat a zkontrolovat výsledek</summary><div id="answer-rows"></div><button id="check" type="button">Zkontrolovat</button><p id="feedback" aria-live="polite"></p></details>
 <details id="solution" hidden><summary>Ukázat postup řešení</summary><div id="solution-options"><button id="by-quantity" type="button" aria-pressed="true">Po veličinách</button><button id="one-formula" type="button" aria-pressed="false">Odvození jednoho vzorce</button><label class="auto-option"><input id="show-algebra" type="checkbox" checked> Ukázat úpravy po krocích</label></div><div id="solution-content"></div></details>
 </section><section class="panel"><h2>Přehled vzorců</h2><div id="formula-list" class="formula-grid"></div><p class="note" id="model-note"></p></section></div></div></main>
