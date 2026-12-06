@@ -21,19 +21,19 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 
 .modes button{min-height:44px}.additions{display:grid;gap:6px;margin:.65rem 0 1rem}.additions:empty{display:none}.value{grid-template-columns:1fr minmax(70px,110px) minmax(48px,72px)}.unit{font-size:.83rem}.graph{max-width:380px;color:var(--ink);display:block;width:100%;height:auto}.equation{scrollbar-width:thin}.fields{margin-top:8px}.formula-grid div{min-width:0}.pick label[data-computed=true]{opacity:.66}.step .equation{padding:0}.note{margin-top:10px}.task-text{overflow-wrap:anywhere}
 
-.pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pick .tile{min-width:0;min-height:77px;display:grid;grid-template-rows:auto auto 1fr;align-content:start;justify-items:start;text-align:left;background:var(--panel);border-color:var(--line);color:var(--ink);padding:7px 8px;line-height:1.13}.pick .tile:hover:not(:disabled){border-color:var(--blue)}.pick .tile[aria-pressed=true]{color:var(--blue);background:var(--soft);border:2px solid var(--blue);padding:6px 7px}.pick .tile:disabled{background:var(--soft);color:var(--sub);opacity:.62}.tile .symbol{font-family:Georgia,serif;font-size:1.06rem;font-weight:700;min-height:19px}.tile .pick-name{font-size:.77rem;font-weight:600;overflow-wrap:anywhere;line-height:1.19}.tile .tile-state{font-size:.68rem;min-height:12px;line-height:1.05;font-weight:650;margin-top:3px}.processes{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}.processes button{font-size:.82rem;padding:5px 8px}.answer-row input[aria-invalid=true]{border-color:var(--warn)}
+.pick label{min-width:0;padding:7px;gap:7px}.pick label>span{min-width:0;overflow-wrap:anywhere}.pick .relation-count{margin-left:2px}.formula-grid .equation mjx-container[display=true]{margin:5px 0!important}
+.processes{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}.processes button{font-size:.82rem;padding:5px 8px}.answer-row input[aria-invalid=true]{border-color:var(--warn)}
 </style><script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
-<script defer src="engine.js?v=3"></script><script defer src="app.js?v=2"></script>
+<script defer src="engine.js?v=4"></script><script defer src="app.js?v=3"></script>
 </head><body>
 <header><a href="../../#generatory">← Fyzika 2 SŠ</a><h1>Generátor příkladů: Ideální plyn a tepelné stroje</h1><p>Molekulová fyzika a termika · 2. ročník SŠ</p></header>
 <main><nav class="modes" id="tabs" aria-label="Téma úlohy"></nav><div class="layout"><aside class="panel" aria-labelledby="setting-title">
 <div id="conditions" hidden><h3>Podmínka děje</h3><div id="processes" class="processes" role="group" aria-label="Podmínka děje"></div></div>
 <div id="additions" class="additions"></div>
 <h2 id="setting-title">Známé veličiny</h2>
-<p class="small muted">Označ dlaždice veličin, které mají být zadané.</p>
+<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label><label class="auto-option"><input id="auto-goal" type="checkbox"> Náhodně vybírat neznámou</label></div>
 <fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>
-<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox"> Náhodně vybírat známé</label></div>
 <details id="manual"><summary>Zadat vlastní hodnoty</summary><div id="known-values" class="fields"></div><button id="apply" type="button">Použít vlastní hodnoty</button></details>
 </aside><div class="stack"><section class="panel"><h2>Zadání</h2><div id="problem"></div><div id="figure"></div><p id="problem-note" role="status" class="small"></p>
 <details id="answer-box" hidden><summary>Zadat a zkontrolovat výsledek</summary><div id="answer-rows"></div><button id="check" type="button">Zkontrolovat</button><p id="feedback" aria-live="polite"></p></details>

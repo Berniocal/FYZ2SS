@@ -40,4 +40,15 @@ assert.equal(G.inputNumber('1,25e-3'),.00125);assert.ok(isNaN(G.inputNumber(''))
 assert.throws(()=>e(f('carnot'),'ec',{Th:300,Tc:600}));
 assert.throws(()=>e(f('heat'),'W',{Q1:100,Q2:200}));
 assert.throws(()=>e(f('thermal'),'v',{m0:0,T:300}));
+assert.deepEqual(G.modes[0].cards,['speed','mass0']);
+assert.equal(G.V.M[0],'M_m');
+assert.equal(G.rules.thermal.law,G.rules.speed.law);
+assert.equal(G.rules.energy.law,G.rules.speed.law);
+assert.ok(!G.rules.speedM&&!G.rules.speedRatio&&!G.rules.speedRatioDirect);
+const kinetic={r:['speed','mass0','thermal','energy']};
+assert.deepEqual(G.solve(kinetic,['T','M'],'v').map(r=>r.id),['mass0','speed']);
+assert.deepEqual(G.solve(kinetic,['T','M'],'E').map(r=>r.id),['thermal']);
+assert.equal(G.solve(kinetic,['T'],'v'),null);
+close(e(kinetic,'v',{T:300,M:.028}),Math.sqrt(3*G.constants.k*300/(.028/G.constants.NA)));
+
 console.log(ran+' checks, '+combos+' multi-relation input combinations');

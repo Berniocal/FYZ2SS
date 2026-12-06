@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const G=window.Gas,M=G.modes,V=G.V,S=String.raw,$=id=>document.getElementById(id);
-const state=M.map(()=>({flags:{},condition:'isot',keys:[],auto:false,preview:null}));
+const state=M.map(()=>({flags:{},condition:'isot',keys:[],auto:true,autoGoal:false,preview:null,lastGoal:null}));
 let tab=Math.max(0,M.findIndex(m=>location.hash==='#'+m.id)),current=null,mode='steps',settingFamily=null;
 const inline=t=>S`\(${t}\)`,block=t=>S`<div class="equation">\[${t}\]</div>`,num=G.num;
 const fmt=(x,u='')=>G.numberTex(x)+(u?S`\,${G.unit(u)}`:'');
@@ -15,7 +15,7 @@ function math(){
 window.addEventListener('load',math);
 const conditions=[['isot','Izotermický'],['isob','Izobarický'],['isoc','Izochorický'],['adia','Adiabatický'],['general','Obecný']];
 const tileOrder=[
- ['T','v','m0','M','E','T2','v2'],
+ ['T','v','m0','M','E'],
  ['p','rho','v','Nv','m0','N','V','m','T','M'],
  ['p','V','T','n','N','m','M','rho','v','m0'],
  ['p1','p2','V1','V2','T1','T2','kap','n'],
@@ -23,9 +23,9 @@ const tileOrder=[
 ];
 function model(keys,preview){
  const s=state[tab];let r=[],id=preview||'',graph=false;
- if(tab===0)r=['speed','speedM','mass0','thermal','energy','speedRatioDirect'];
- if(tab===1)r=['pRho','pMicro','density','concentration','microDensity',...(s.flags.speed?['speedM','speed','mass0']:[])];
- if(tab===2)r=['mol','particles','mass','gasRho','amount','count','density',...(s.flags.pressure?['pRho','pMicro','concentration','microDensity']:[]),...(s.flags.speed?['speedM','speed','mass0']:[])];
+ if(tab===0)r=['speed','mass0','thermal','energy'];
+ if(tab===1)r=['pRho','pMicro','density','concentration','microDensity',...(s.flags.speed?['speed','mass0']:[])];
+ if(tab===2)r=['mol','particles','mass','gasRho','amount','count','density',...(s.flags.pressure?['pRho','pMicro','concentration','microDensity']:[]),...(s.flags.speed?['speed','mass0']:[])];
  if(tab===3){
   id=s.condition==='adia'?'adiaP':s.condition;
   r=s.condition==='adia'?['adiaP','adiaT','general']:[id];
@@ -76,40 +76,47 @@ function populate(){
  else for(const f of m.families)if(f.flag&&G.available(f,null,s.flags))f.r.forEach(id=>cards.add(id));
  if(tab===2&&s.flags.pressure)cards.add('pMicro');
  if(tab===2&&s.flags.speed)cards.add('speed');
- const special=tab===0?[S`k=1{,}380\,649\cdot10^{-23}\,\mathrm{J\,K^{-1}}\qquad k=\frac{R}{N_A}`]:tab===4?[S`\eta=1-\frac{Q_2}{Q_1}`]:[];
- $('formula-list').innerHTML=[...cards].map(id=>'<div>'+block(G.rules[id].law)+'</div>').concat(special.map(x=>'<div class="formula-wide">'+block(x)+'</div>')).join('');
- $('model-note').textContent=m.note;$('auto').checked=s.auto;math();
+ const special=tab===4?[S`\eta=1-\frac{Q_2}{Q_1}`]:[];
+ $('formula-list').innerHTML=[...new Set([...cards].map(id=>G.rules[id].law))].map(law=>'<div>'+block(law)+'</div>').concat(special.map(x=>'<div class="formula-wide">'+block(x)+'</div>')).join('');
+ $('model-note').textContent=m.note;$('auto').checked=s.auto;$('auto-goal').checked=s.autoGoal;math();
 }
-function minimal(keys){
- if(!keys.length)return [];
- const s=state[tab];
- return keys.reduce((a,k)=>G.solve(model([...a,k],s.preview),a,k)!==null?a:[...a,k],[]);
+function minimal(keys,keep){
+ const s=state[tab],out=[...keys];
+ for(const k of keys){
+  const others=out.filter(x=>x!==k);
+  if(k!==keep&&G.solve(model(others,s.preview),others,k)?.length)out.splice(out.indexOf(k),1);
+ }
+ return out;
 }
 function renderKnown(focus){
- const s=state[tab], f=model(s.keys,s.preview);
- const chosen=new Set(s.keys),calc=new Set(routeData(f,s.keys).goals);
+ const s=state[tab],f=model(s.keys,s.preview);
+ const chosen=new Set(s.keys);
  $('pick').replaceChildren(...tiles().map(k=>{
-  const b=document.createElement('button');b.type='button';b.className='tile';b.dataset.key=k;
-  const selected=chosen.has(k),derived=calc.has(k);
+  const label=document.createElement('label'),input=document.createElement('input'),body=document.createElement('span');
+  const selected=chosen.has(k),path=selected?null:G.solve(f,s.keys,k);
+  const count=path?.length??0;
   const alternative=tab===4&&(k==='p'&&chosen.has('dp')||k==='dp'&&chosen.has('p'));
-  b.setAttribute('aria-pressed',String(selected));b.disabled=derived||alternative;b.dataset.computed=String(derived);
-  b.title=derived?'Dopočitatelná ze zadaných veličin':alternative?'Stálý tlak a rozdíl tlaků v obdélníkovém cyklu jsou dvě různé situace.':V[k][1];
-  b.setAttribute('aria-label',V[k][1]+(derived?', dopočitatelná':alternative?', jiná fyzikální situace':''));
-  const sym=document.createElement('span');sym.className='symbol';sym.textContent=inline(V[k][0]);
-  const name=document.createElement('span');name.className='pick-name';name.textContent=V[k][1];
-  const mark=document.createElement('span');mark.className='tile-state';mark.textContent=selected?'Zadaná':derived?'Dopočitatelná':'';
-  b.append(sym,name,mark);
-  b.onclick=()=>{s.auto=false;s.preview=null;$('auto').checked=false;
-   s.keys=selected?s.keys.filter(x=>x!==k):[...s.keys,k];
-   generate(k);
+  label.dataset.computed=String(count>0);label.title=count?'Počet vztahů potřebných k dopočítání: '+count:alternative?'Stálý tlak a rozdíl tlaků v obdélníkovém cyklu jsou dvě různé situace.':V[k][1];
+  input.type='checkbox';input.id='var-'+k;input.dataset.key=k;input.checked=selected;input.disabled=Boolean(count||alternative);
+  if(count)input.setAttribute('aria-description','Veličinu lze dopočítat, počet vztahů: '+count);
+  if(alternative)input.setAttribute('aria-description','Jiná fyzikální situace');
+  const symbol=document.createElement('span');symbol.className='symbol';symbol.textContent=inline(V[k][0]);
+  const name=document.createElement('span');name.className='pick-name';name.textContent=' '+V[k][1];
+  body.append(symbol,name);
+  if(count){const badge=document.createElement('span');badge.className='relation-count';badge.textContent='('+count+')';body.append(badge);}
+  label.append(input,body);
+  input.onchange=()=>{
+   s.auto=false;s.preview=null;$('auto').checked=false;
+   s.keys=input.checked?minimal([...s.keys,k],k):s.keys.filter(x=>x!==k);
+   generate(k,false);
   };
-  return b;
+  return label;
  }));
- $('generate').disabled=!s.auto&&!calc.size;
  renderInputs();
- if(focus){const b=$('pick').querySelector('[data-key="'+focus+'"]');if(b&&!b.disabled)b.focus({preventScroll:true});}
+ if(focus){const b=$('var-'+focus);if(b&&!b.disabled)b.focus({preventScroll:true});}
  math();
 }
+
 function renderInputs(){
  const s=state[tab],os=current?.inputs??[];
  $('known-values').replaceChildren(...s.keys.map(k=>{
@@ -128,7 +135,7 @@ const choiceText={
  adia:['V tepelně izolovaném válci měníme objem plynu plynulým pohybem pístu. Děj považujeme za vratný adiabatický.','V modelu pístové komory prochází uzavřený plyn vratnou adiabatickou změnou bez výměny tepla s okolím.'],
  general:['Plyn zůstává uzavřený ve válci s pohyblivým pístem. Současně se mění jeho tlak, objem i teplota.','Při pokusu měníme stav stejného množství plynu uzavřeného ve válci.']};
 const clauses={
- T:x=>'plyn má teplotu '+x,v1:x=>'počáteční střední kvadratická rychlost je '+x,v2:x=>'konečná střední kvadratická rychlost je '+x,p:x=>'jeho absolutní tlak je '+x,V:x=>'nádoba má objem '+x,m:x=>'hmotnost plynu je '+x,m0:x=>'jedna částice má hmotnost '+x,M:x=>'molární hmotnost plynu je '+x,
+ T:x=>'plyn má teplotu '+x,p:x=>'jeho absolutní tlak je '+x,V:x=>'nádoba má objem '+x,m:x=>'hmotnost plynu je '+x,m0:x=>'jedna částice má hmotnost '+x,M:x=>'molární hmotnost plynu je '+x,
  rho:x=>'hustota plynu je '+x,v:x=>'střední kvadratická rychlost částic je '+x,E:x=>'střední kinetická energie jedné částice je '+x,n:x=>'látkové množství plynu je '+x,N:x=>'ve vzorku je '+x+' částic',Nv:x=>'počet částic připadající na jednotku objemu je '+x,
  p1:x=>'na začátku je absolutní tlak '+x,p2:x=>'na konci je absolutní tlak '+x,V1:x=>'počáteční objem je '+x,V2:x=>'konečný objem je '+x,T1:x=>'počáteční teplota je '+x,T2:x=>'konečná teplota je '+x,kap:x=>'Poissonova konstanta je '+x,
  W:x=>'plyn vykoná práci '+x,dv:x=>settingFamily?.graph?'rozdíl krajních objemů je '+x:'objem se zvětší o '+x,dp:x=>'rozdíl horního a dolního tlaku je '+x,Q1:x=>'stroj přijme teplo '+x,Q2:x=>'stroj odevzdá chladiči teplo '+x,eta:x=>'skutečná účinnost je '+x,ec:x=>'Carnotova účinnost je '+x,Th:x=>'ohřívač má teplotu '+x,Tc:x=>'chladič má teplotu '+x
@@ -144,8 +151,6 @@ function story(c){
   intro=item[sc.variant%2];
  }else if(kind==='stroje'){
   intro=f.graph?'Modelový tepelný stroj prochází ve směru hodinových ručiček obdélníkovým cyklem v p–V diagramu.':f.id==='work'?'Plyn ve školním válci se při stálém tlaku rozpíná a zvedá zatížený píst.':['U modelového tepelného stroje sledujeme jeden celý pracovní cyklus.','Při vyhodnocení školního modelu tepelného stroje počítáme s hodnotami za jeden cyklus.'][sc.variant%2];
- }else if(kind==='rychlost'&&[...goals,...inputs.map(x=>x.key)].some(k=>k==='T2'||k==='v2')){
-  intro='U stejného plynu porovnáváme rychlosti částic při dvou různých teplotách.';
  }else{
   const [nom,gen]=names[sc.gas];
   const specific=inputs.some(o=>o.key==='M'||o.key==='m0')&&!['M','m0'].includes(goal);
@@ -193,10 +198,7 @@ function autoSeed(){
  if(others.length)pool=others;
  const f=G.random(pool),goal=G.random(f.goals),chosen=G.random(G.choices(f,goal));
  s.preview=f.id;
- s.keys=chosen.map(k=>tab===0?({v1:'v',T1:'T'}[k]||k):k);
- s.keys=minimal(s.keys);
- if(tab===0&&goal==='v1')return ['v'];
- if(tab===0&&goal==='T1')return ['T'];
+ s.keys=minimal(chosen);
  if(f.compare)return ['eta','ec'];
  return [goal];
 }
@@ -213,12 +215,18 @@ function scenario(f){
  }
  return sc;
 }
-function generate(focus){
+function generate(focus,reseed=true){
  const s=state[tab];
- const preferred=s.auto?autoSeed():[];
+ const preferred=s.auto&&reseed?autoSeed():[];
  const f=model(s.keys,s.preview);settingFamily=f;
  const {goals:possible,steps}=routeData(f,s.keys);
- const goals=preferred.length&&preferred.every(k=>possible.includes(k))?preferred:possible;
+ let goals=possible;
+ if(s.autoGoal&&possible.length){
+  const fresh=possible.filter(k=>k!==s.lastGoal);
+  const pool=fresh.length?fresh:possible;
+  const target=preferred.length===1&&pool.includes(preferred[0])?preferred[0]:G.random(pool);
+  goals=[target];s.lastGoal=target;
+ }
  if(!goals.length){
   clear(s.keys.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu.':'Klikni na dlaždice veličin, které mají být zadané.');renderKnown(focus);return;
  }
@@ -260,14 +268,14 @@ function solutionFor(c,goal,allSteps){
    const expanded=G.tex(r.expr,temp);
    const approximate=r.deps.some(x=>x in tree&&!same(G.inputNumber(num(temp[x],'exact')),temp[x]));
    html+='<div class="step"><p><strong>'+ (i+1)+'. '+proper(V[k][1])+'</strong></p>';
-   if(algebra)html+=block(r.law);
+   if(algebra&&!own.slice(0,i).some(previous=>previous.law===r.law))html+=block(r.law);
    html+=block(l+'='+G.tex(r.expr))+r.deps.map(convert).join('')+block(l+(approximate?S`\doteq`:'=')+expanded)+block(l+outcome(k,result,q))+'</div>';
    temp[k]=result;
   }
  }else{
   const expr=G.simplifyMonomial(G.expand(tree[goal].expr,tree)),l=V[goal][0];
   html+='<div class="step"><p><strong>'+proper(V[goal][1])+'</strong></p>';
-  if(algebra)html+=own.map(s=>block(s.law)+block(V[s.out][0]+'='+G.tex(s.expr))).join('');
+  if(algebra)html+=own.map((s,i)=>(own.slice(0,i).some(previous=>previous.law===s.law)?'':block(s.law))+block(V[s.out][0]+'='+G.tex(s.expr))).join('');
   html+=block(l+'='+G.tex(expr))+c.inputs.map(o=>convert(o.key)).join('')+block(l+'='+G.tex(expr,temp))+block(l+outcome(goal,c.values[goal],true))+'</div>';
  }
  return html;
@@ -276,18 +284,19 @@ function renderSolution(){
  if(!current)return;
  const c=current;
  const tree=new Map();
- for(const goal of c.goals)for(const r of G.solve(c.f,c.inputs.map(x=>x.key),goal))tree.set(r.out,r);
+ for(const goal of c.goals)for(const r of G.solve(c.f,c.inputs.map(x=>x.key),goal))if(!tree.has(r.out))tree.set(r.out,r);
  let html=mode==='steps'?solutionFor(c,c.goals[0],[...tree.values()]):c.goals.map(goal=>solutionFor(c,goal)).join('');
  if(c.goals.includes('eta')&&c.goals.includes('ec'))html+='<p class="note">Skutečná účinnost nepřevyšuje Carnotovu mez pro dané teploty.</p>';
  $('solution-content').innerHTML=html;math();
 }
 $('tabs').replaceChildren(...M.map((m,i)=>{
  const b=document.createElement('button');b.type='button';b.textContent=m.label;b.dataset.tab=m.id;
- b.onclick=()=>{tab=i;history.replaceState(null,'','#'+m.id);populate();generate();};
+ b.onclick=()=>{tab=i;history.replaceState(null,'','#'+m.id);populate();generate(null,state[tab].keys.length===0);};
  return b;
 }));
 $('generate').onclick=()=>generate();
 $('auto').onchange=()=>{const s=state[tab];s.auto=$('auto').checked;if(s.auto)generate();};
+$('auto-goal').onchange=()=>{state[tab].autoGoal=$('auto-goal').checked;generate(null,false);};
 $('apply').onclick=()=>{
  if(!current)return;
  const c=current,inputs=c.inputs.map(o=>{const x=G.inputNumber($('input-'+o.key).value);return {...o,x,si:x*o.scale+o.offset};});
