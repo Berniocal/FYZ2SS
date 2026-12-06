@@ -154,7 +154,7 @@ function story(c){
  }else{
   const [nom,gen]=names[sc.gas];
   const masses=inputs.filter(o=>o.key==='M'||o.key==='m0');
-  const specific=masses.length>0&&masses.every(o=>Math.abs(o.si-sc.values[o.key])<=Math.abs(sc.values[o.key])*1e-8)&&!['M','m0'].includes(goal);
+  const specific=masses.length>0&&masses.every(o=>same(o.si,G.display(o.key,sc.values[o.key],sc.variant).si))&&!['M','m0'].includes(goal);
   intro=specific?['Ve školní laboratoři je v nádobě '+nom+'.','Při měření zkoumáme vzorek '+gen+'.','Pro školní pokus máme v nádobě '+nom+'.','V uzavřené laboratorní nádobě sledujeme vlastnosti '+gen+'.'][sc.variant]:structures[sc.variant];
  }
  const sentences=[];
