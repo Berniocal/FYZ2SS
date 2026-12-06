@@ -160,14 +160,20 @@ function choices(f,goal){
  }
  return out;
 }
-const Czech=new Intl.NumberFormat('cs-CZ',{useGrouping:false,maximumFractionDigits:10});
+const Czech=new Intl.NumberFormat('cs-CZ',{useGrouping:false,maximumFractionDigits:20});
 function num(n,kind='normal'){
  if(!Number.isFinite(n))return '–';
  if(n===0)return '0';
  const abs=Math.abs(n);
- if(abs>=1e7||abs<0.0001){const [a,b]=n.toExponential(kind==='exact'?8:3).split('e');return Czech.format(Number(a))+'e'+Number(b);}
- const digits=kind==='exact'?10:kind==='final'?(abs>=1?1:Math.max(3,2-Math.floor(Math.log10(abs)))):Math.max(0,3-Math.floor(Math.log10(abs)));
- return Czech.format(Number(n.toFixed(Math.min(digits,10))));
+ if(abs>=1e7||abs<0.0001){
+  const [a,b]=n.toExponential(kind==='exact'?14:3).split('e');
+  return Czech.format(Number(a))+'e'+Number(b);
+ }
+ if(kind==='exact')return Czech.format(Number(n.toPrecision(15)));
+ const digits=Math.min(15,kind==='final'&&abs>=1?1:Math.max(3,2-Math.floor(Math.log10(abs))));
+ const rounded=Number(n.toFixed(digits));
+ const changed=Math.abs(rounded-n)>abs*5e-13;
+ return changed?rounded.toFixed(digits).replace('.',','):Czech.format(rounded);
 }
 const showUnit=k=>V[k][2];
 function output(k,x){return k==='eta'||k==='ec'?100*x:k==='M'?1000*x:x;}
@@ -184,14 +190,20 @@ function tex(e,known,level=0){
   if(e in constants){
    if(['three','two','one','third','half'].includes(e))return constTex[e];
    const u=e==='k'?S`\mathrm{J\,K^{-1}}`:e==='R'?S`\mathrm{J\,mol^{-1}\,K^{-1}}`:S`\mathrm{mol^{-1}}`;
-   return numberTex(num(constants[e],'exact'))+S`\,${u}`;
+   return numberTex(e==='R'?'8,31446261815324':num(constants[e],'exact'))+S`\,${u}`;
   }
   return numberTex(num(known[e],'exact'))+(idUnit(e)?S`\,${unit(idUnit(e))}`:'');
  }
  const [a,b]=e.args, op=e.op;
  const t=(arg,p=0)=>tex(arg,known,p);
  let s;
- if(op==='/')return S`\frac{${t(a)}}{${t(b)}}`;
+ if(op==='/'){
+  const single=flattenFractions(e),[top,bottom]=single.args,topTex=t(top),bottomTex=t(bottom);
+  // A sum containing fractions cannot be cancelled across its plus/minus.
+  // Show division by its grouped value without stacking fraction bars.
+  if(topTex.includes('\\frac')||bottomTex.includes('\\frac'))return S`${t(top,2)}\div\left(${bottomTex}\right)`;
+  return S`\frac{${topTex}}{${bottomTex}}`;
+ }
  if(op==='^'){
   if(typeof b==='number'&&b<1&&Number.isInteger(1/b))return b===0.5?S`\sqrt{${t(a)}}`:S`\sqrt[${1/b}]{${t(a)}}`;
   const base=(known&&typeof a==='string'&&idUnit(a))||(a&&typeof a==='object')?S`\left(${t(a)}\right)`:t(a);
@@ -201,6 +213,17 @@ function tex(e,known,level=0){
  if(op==='*')s=e.args.map(x=>t(x,2)).join(S`\cdot `);
  else s=t(a,1)+(op==='-'?' - ':' + ')+t(b,op==='-'?2:1);
  return prec[op]<level?S`\left(${s}\right)`:s;
+}
+function flattenFractions(expression){
+ const sides=[[],[]];
+ function collect(e,side){
+  if(e?.op==='*')e.args.forEach(x=>collect(x,side));
+  else if(e?.op==='/'){collect(e.args[0],side);collect(e.args[1],1-side);}
+  else sides[side].push(e);
+ }
+ collect(expression,0);
+ const product=items=>items.length>1?mul(...items):items[0]??1;
+ return div(product(sides[0]),product(sides[1]));
 }
 function expand(exp,tree){
  if(typeof exp==='string'&&tree[exp])return expand(tree[exp].expr,tree);

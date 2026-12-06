@@ -126,7 +126,11 @@ function renderInputs(){
  $('apply').disabled=!current;
 }
 const names={dusík:['dusík','dusíku'],kyslík:['kyslík','kyslíku'],helium:['helium','helia'],argon:['argon','argonu'],vzduch:['vzduch','vzduchu']};
-const structures=['Pracujeme s plynem ve školní laboratoři.','V laboratorní nádobě je zkoumaný vzorek plynu.','Při laboratorním měření sledujeme uzavřený vzorek plynu.','Při práci s plynem používáme školní model ideálního plynu.'];
+const structures={
+ rychlost:['V tlakové nádobě sledujeme pohyb molekul plynu.','Plyn v kovové baňce se ustálil na teplotě vodní lázně.','Na cvičné aparatuře zjišťujeme, jak rychle se pohybují částice plynu v uzavřené nádobě.','Zkoumáme plyn v zásobníku u laboratorní vývěvy.'],
+ tlak:['Při zkoušce těsnosti sledujeme tlak plynu v ocelové nádobě.','Čidlo je připojené k uzavřenému zásobníku na zkušební stolici.','Na demonstračním zařízení zkoumáme, jak tlak plynu souvisí s pohybem molekul.','V dílně zkoumáme plyn v tlakové nádobě.'],
+ rovnice:['Na zkušební stolici je uzavřený ocelový válec s plynem.','Servisní technik zjišťuje stav plynu v zásobníku.','V demonstrační sestavě je plyn uzavřený v nádobě s tlakovým čidlem.','Laborant má k dispozici uzavřenou nádobu se vzorkem plynu.']
+};
 const choiceText={
  isot:['Plyn v uzavřené stříkačce mění objem tak pomalu, že si udržuje stejnou teplotu.','V nádobě s pohyblivým pístem drží vodní lázeň teplotu plynu stálou.'],
  isob:['Plyn v uzavřeném válci s volným zatíženým pístem mění teplotu při stálém tlaku.','Válcem s lehce pohyblivým zatíženým pístem necháme plyn ohřát nebo ochladit při stálém tlaku.'],
@@ -154,7 +158,7 @@ function story(c){
   const [nom,gen]=names[sc.gas];
   const masses=inputs.filter(o=>o.key==='M'||o.key==='m0');
   const specific=masses.length>0&&masses.every(o=>same(o.si,G.classroomInput(o.key,sc.values[o.key],sc.variant).si))&&!['M','m0'].includes(goal);
-  intro=specific?['Ve školní laboratoři je v nádobě '+nom+'.','Při měření zkoumáme vzorek '+gen+'.','Pro školní pokus máme v nádobě '+nom+'.','V uzavřené laboratorní nádobě sledujeme vlastnosti '+gen+'.'][sc.variant]:structures[sc.variant];
+  intro=specific?['Ve školní laboratoři je v nádobě '+nom+'.','Při měření zkoumáme vzorek '+gen+'.','Pro školní pokus máme v nádobě '+nom+'.','V uzavřené laboratorní nádobě sledujeme vlastnosti '+gen+'.'][sc.variant]:structures[kind][sc.variant];
  }
  const sentences=[];
  for(let i=0;i<inputs.length;i+=2){
@@ -184,12 +188,12 @@ function renderTask(){
  $('solution').open=$('answer-box').open=false;
  renderSolution();math();
 }
-function autoSeed(){
+function autoSeed(baseOnly=false){
  const s=state[tab];
  let families=M[tab].families.filter(f=>G.available(f,null,s.flags));
  if(tab===3)families=families.filter(f=>s.condition==='adia'?/adia/i.test(f.id):f.id===s.condition||f.id==='startIsob'&&s.condition==='isob'||f.id==='startIsoch'&&s.condition==='isoc');
  let mixed=families.filter(f=>f.flag),base=families.filter(f=>!f.flag);
- let pool=mixed.length&&base.length?(Math.random()<0.45?mixed:base):families;
+ let pool=baseOnly&&base.length?base:mixed.length&&base.length?(Math.random()<0.45?mixed:base):families;
  const others=pool.filter(x=>x.id!==s.preview);
  if(others.length)pool=others;
  const f=G.random(pool),goal=G.random(f.goals),chosen=G.random(G.choices(f,goal));
@@ -237,12 +241,31 @@ function selectGoals(possible,preferred=[]){
  s.lastGoal=target;
  return [target];
 }
-function generate(focus,reseed=true){
+function generate(focus,reseed=true,baseOnly=false){
  const s=state[tab];
- const preferred=s.auto&&reseed?autoSeed():[];
- const f=model(s.keys,s.preview);
- const {goals:possible,steps}=routeData(f,s.keys);
- const goals=selectGoals(possible,preferred);
+ const preferred=s.auto&&reseed?autoSeed(baseOnly):[];
+ let f=model(s.keys,s.preview);
+ let routes=routeData(f,s.keys);
+ const usedKeys=targets=>new Set(targets.flatMap(k=>G.solve(f,s.keys,k).flatMap(r=>r.deps)));
+ const processRules=new Set(['isot','isob','isoc','adiaP','adiaT','general']);
+ const processGoals=tab===3&&s.auto&&s.autoGoal&&reseed
+  ?routes.goals.filter(k=>G.solve(f,s.keys,k).some(r=>processRules.has(r.id))):[];
+ const candidates=processGoals.length?processGoals:routes.goals;
+ const fullyUsed=s.auto&&s.autoGoal?candidates.filter(k=>{const used=usedKeys([k]);return s.keys.every(key=>used.has(key));}):[];
+ const goals=selectGoals(fullyUsed.length?fullyUsed:candidates,preferred);
+ if(s.auto&&reseed&&goals.length){
+  // The random question may be easier than the seed recipe anticipated.
+  // Remove only unused automatically chosen givens, never a user's selection.
+  const relevant=usedKeys(goals);
+  s.keys=s.keys.filter(k=>relevant.has(k));
+  f=model(s.keys,s.preview);
+  routes=routeData(f,s.keys);
+ }
+ const {steps}=routes;
+ if(tab===3&&s.auto&&reseed&&!baseOnly){
+  const available=new Set([...s.keys,...routes.goals]);
+  if(!['p','V','T'].some(k=>available.has(k+'1')&&available.has(k+'2')))return generate(focus,true,true);
+ }
  if(!goals.length){
   clear(s.keys.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu.':'Klikni na dlaždice veličin, které mají být zadané.');renderKnown(focus);return;
  }
@@ -332,6 +355,7 @@ function solutionFor(c,goal,allSteps){
  const algebra=$('show-algebra').checked, tree={};
  let html='';
  const converted=new Set(),seenLaws=new Set(),temp=Object.fromEntries(c.inputs.map(o=>[o.key,o.si]));
+ let reusedRoundedValue=false;
  function convert(k){const o=c.inputs.find(i=>i.key===k);if(!o||converted.has(k))return '';converted.add(k);return conversion(o);}
  own.forEach(r=>tree[r.out]=r);
  if(mode==='steps'){
@@ -339,13 +363,13 @@ function solutionFor(c,goal,allSteps){
    const k=r.out,l=V[k][0],result=c.values[k],q=c.goals.includes(k);
    const expanded=G.tex(r.expr,temp);
    const approximate=r.deps.some(x=>x in tree&&!same(temp[x],c.values[x]));
+   if(approximate)reusedRoundedValue=true;
    html+='<div class="step"><p><strong>'+ (i+1)+'. '+proper(V[k][1])+'</strong></p>';
    html+=algebra?isolation(r,seenLaws):block(l+'='+G.tex(r.expr));
    const conversions=r.deps.map(convert).join('');
    if(conversions)html+=(algebra?'<p>Převedeme potřebné jednotky před dosazením:</p>':'')+conversions;
    if(algebra)html+='<p>Dosadíme známé hodnoty a vypočteme '+inline(l)+':</p>';
    html+=block(l+(approximate?S`\doteq`:'=')+expanded)+block(l+outcome(k,result,q));
-   if(q&&own.slice(i+1).some(later=>later.deps.includes(k))&&num(G.output(k,result),'final')!==num(G.output(k,result),'normal'))html+='<p class="small muted">Pro další výpočet použijeme přesnější mezivýsledek.</p>';
    html+='</div>';
    temp[k]=G.inputNumber(num(result,'normal'));
   }
@@ -365,6 +389,7 @@ function solutionFor(c,goal,allSteps){
   if(algebra)html+='<p>Do výsledného vztahu dosadíme zadané hodnoty:</p>';
   html+=block(l+'='+G.tex(expr,temp))+block(l+outcome(goal,c.values[goal],true))+'</div>';
  }
+ if(reusedRoundedValue)html+='<p class="small muted">Mezivýsledky jsou pro čtení zaokrouhlené. V dalším výpočtu používáme plnou přesnost.</p>';
  return html;
 }
 function renderSolution(){

@@ -2,6 +2,26 @@ const assert=require('node:assert/strict');
 const G=require('./engine.js');
 const flags={speed:true,pressure:true,start:true};
 let ran=0,combos=0;
+function nestedFraction(tex){
+ const arg=(start)=>{
+  if(tex[start]!=='{')return ['',start];
+  let depth=1,i=start+1;
+  for(;i<tex.length&&depth;i++)depth+=(tex[i]==='{')-(tex[i]==='}');
+  return [tex.slice(start+1,i-1),i];
+ };
+ for(const match of tex.matchAll(/\\frac(?=\{)/g)){
+  const [a,next]=arg(match.index+5),[b]=arg(next);
+  if(/\\frac/.test(a+b))return true;
+ }
+ return false;
+}
+assert.equal(G.num(1.003,'final'),'1,0');
+assert.equal(G.num(2.032,'final'),'2,0');
+assert.equal(G.num(2,'final'),'2');
+assert.equal(G.num(.1201,'normal'),'0,120');
+assert.equal(G.num(.07294,'normal'),'0,0729');
+assert.equal(G.num(125.3627,'normal'),'125,363');
+
 const e=(f,g,values)=>{const a=Object.keys(values);return G.calculate(f,g,a.map(key=>({key,si:values[key]})),G.infer(f,a,g))[g];};
 const f=id=>G.modes.flatMap(m=>m.families).find(f=>f.id===id);
 const close=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b),1e-300)*tol,[a,b].join(' / '));
@@ -22,7 +42,13 @@ for(const m of G.modes) for(const recipe of m.families) for(const t of recipe.go
    const kinds=steps.map(r=>r.id);
    assert.ok(Number.isFinite(computed[t]),[recipe.id,t,kinds]);
    close(computed[t],s.values[t],0.0015);
-   assert.ok(G.tex(G.simplifyMonomial(G.expand(tree[t].expr,tree))));
+   const compiled=G.simplifyMonomial(G.expand(tree[t].expr,tree));
+   const combined=G.tex(compiled);
+   assert.ok(combined);
+   assert.ok(!nestedFraction(combined),recipe.id+' '+t+' '+combined);
+   const substituted=G.tex(compiled,Object.fromEntries(inputs.map(o=>[o.key,o.si])));
+   assert.doesNotMatch(substituted,/undefined|NaN/);
+   assert.ok(!nestedFraction(substituted),recipe.id+' '+t+' '+substituted);
    ++ran;
   }
  }
