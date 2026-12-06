@@ -153,7 +153,8 @@ function story(c){
   intro=f.graph?'Modelový tepelný stroj prochází ve směru hodinových ručiček obdélníkovým cyklem v p–V diagramu.':f.id==='work'?'Plyn ve školním válci se při stálém tlaku rozpíná a zvedá zatížený píst.':['U modelového tepelného stroje sledujeme jeden celý pracovní cyklus.','Při vyhodnocení školního modelu tepelného stroje počítáme s hodnotami za jeden cyklus.'][sc.variant%2];
  }else{
   const [nom,gen]=names[sc.gas];
-  const specific=inputs.some(o=>o.key==='M'||o.key==='m0')&&!['M','m0'].includes(goal);
+  const masses=inputs.filter(o=>o.key==='M'||o.key==='m0');
+  const specific=masses.length>0&&masses.every(o=>Math.abs(o.si-sc.values[o.key])<=Math.abs(sc.values[o.key])*1e-8)&&!['M','m0'].includes(goal);
   intro=specific?['Ve školní laboratoři je v nádobě '+nom+'.','Při měření zkoumáme vzorek '+gen+'.','Pro školní pokus máme v nádobě '+nom+'.','V uzavřené laboratorní nádobě sledujeme vlastnosti '+gen+'.'][sc.variant]:structures[sc.variant];
  }
  const sentences=[];
@@ -215,18 +216,21 @@ function scenario(f){
  }
  return sc;
 }
+function selectGoals(possible,preferred=[]){
+ const s=state[tab];
+ if(!s.autoGoal||!possible.length)return possible;
+ const fresh=possible.filter(k=>k!==s.lastGoal);
+ const pool=fresh.length?fresh:possible;
+ const target=preferred.length===1&&pool.includes(preferred[0])?preferred[0]:G.random(pool);
+ s.lastGoal=target;
+ return [target];
+}
 function generate(focus,reseed=true){
  const s=state[tab];
  const preferred=s.auto&&reseed?autoSeed():[];
  const f=model(s.keys,s.preview);settingFamily=f;
  const {goals:possible,steps}=routeData(f,s.keys);
- let goals=possible;
- if(s.autoGoal&&possible.length){
-  const fresh=possible.filter(k=>k!==s.lastGoal);
-  const pool=fresh.length?fresh:possible;
-  const target=preferred.length===1&&pool.includes(preferred[0])?preferred[0]:G.random(pool);
-  goals=[target];s.lastGoal=target;
- }
+ const goals=selectGoals(possible,preferred);
  if(!goals.length){
   clear(s.keys.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu.':'Klikni na dlaždice veličin, které mají být zadané.');renderKnown(focus);return;
  }
@@ -296,7 +300,13 @@ $('tabs').replaceChildren(...M.map((m,i)=>{
 }));
 $('generate').onclick=()=>generate();
 $('auto').onchange=()=>{const s=state[tab];s.auto=$('auto').checked;if(s.auto)generate();};
-$('auto-goal').onchange=()=>{state[tab].autoGoal=$('auto-goal').checked;generate(null,false);};
+$('auto-goal').onchange=()=>{
+ state[tab].autoGoal=$('auto-goal').checked;
+ if(!current)return;
+ const possible=routeData(current.f,current.inputs.map(o=>o.key)).goals;
+ current={...current,goals:selectGoals(possible)};
+ if(!$('solution').hidden)renderTask();
+};
 $('apply').onclick=()=>{
  if(!current)return;
  const c=current,inputs=c.inputs.map(o=>{const x=G.inputNumber($('input-'+o.key).value);return {...o,x,si:x*o.scale+o.offset};});
