@@ -45,7 +45,7 @@ function knownNow(){
 }
 function fresh(initial=false){
  const s=get(m);
- if(!initial){s.sampleIndex++;s.unitIndex=unitCycle[tab];s.sample=m.sample(s.sampleIndex);s.overrides={};if(s.auto){s.setIndex=(s.setIndex+1+Math.floor(Math.random()*Math.max(1,m.sets.length-1)))%m.sets.length;s.known=[...m.sets[s.setIndex]];}}
+ if(!initial){s.sampleIndex++;s.unitIndex++;s.sample=m.sample(s.sampleIndex);s.overrides={};if(s.auto){s.setIndex=(s.setIndex+1+Math.floor(Math.random()*Math.max(1,m.sets.length-1)))%m.sets.length;s.known=[...m.sets[s.setIndex]];}}
  if(!initial){$('solution').open=false;$('answer-details').open=false;}
  draw();
 }
