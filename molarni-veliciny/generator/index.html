@@ -335,15 +335,27 @@ function constants(){
 }
 function storyFor(given,wants){
  const s=active(), item=s.scenario,part=s.manual?'částic':item.kind;
- const story=s.manual?(mode==='gas'?'Vzorek plynu bereme jako ideální při normálních podmínkách.':'Máme vzorek látky.'):item.intro+(mode==='gas'?' Plyn uvažuj jako ideální za normálních podmínek.':'');
- const end=mode==='gas'?' za normálních podmínek':'';
- const entries=s.known.filter(k=>k in given).map(k=>{
-  const a=s.input[k],v=a.u?formatNumber(read(a.value),9)+' '+a.u:formatNumber(read(a.value),7);
-  return {m:'Vzorek má hmotnost '+v,M:'Molární hmotnost je '+v,n:'Vzorek obsahuje '+v+' látky',N:'Ve vzorku je '+v+' '+part,V:'Jeho objem'+end+' je '+v,Vm:'Molární objem této látky je '+v,r:'Hustota'+end+' je '+v}[k]+'.';
- });
+ const story=s.manual?'Máme vzorek látky.':item.intro;
+ const parts=[story],used=new Set();
+ const has=k=>k in given,x=k=>{
+  used.add(k);const a=s.input[k];
+  return a.u?formatNumber(read(a.value),9)+' '+a.u:formatNumber(read(a.value),7);
+ };
+ const location=!s.manual&&/^((?:V|Ve) [^.]+?) je vzorek /.exec(item.intro)?.[1];
+ if(location&&has('m'))parts[0]=location+' je '+x('m')+' '+item.substance+'.';
+ if(has('m')&&!used.has('m')&&has('V'))parts.push('Vzorek má hmotnost '+x('m')+' a objem '+x('V')+'.');
+ else if(has('m')&&!used.has('m'))parts.push('Vzorek má hmotnost '+x('m')+'.');
+ else if(has('V'))parts.push('Vzorek zaujímá objem '+x('V')+'.');
+ if(has('n')&&has('N'))parts.push('Ve vzorku je '+x('N')+' '+part+', které dohromady tvoří '+x('n')+' látky.');
+ const single={
+  n:v=>'Látkové množství vzorku je '+v,N:v=>'Vzorek obsahuje '+v+' '+part,
+  M:v=>'Molární hmotnost je '+v,Vm:v=>'Molární objem je '+v,r:v=>'Hustota vzorku je '+v
+ };
+ for(const [k,line] of Object.entries(single))if(has(k)&&!used.has(k))parts.push(line(x(k))+'.');
+ if(mode==='gas')parts.push('Počítej s ideálním plynem za normálních podmínek.');
  const acc={m:'hmotnost',M:'molární hmotnost',n:'látkové množství',N:'počet '+part,V:mode==='gas'?'normální objem':'objem',Vm:'molární objem',r:mode==='gas'?'hustotu za normálních podmínek':'hustotu'};
  const question=wants.length?' Vypočítej '+niceList(wants.map(k=>acc[k]))+'.':'';
- return story+(entries.length?' '+entries.join(' '):'')+question;
+ return parts.join(' ')+question;
 }
 let solutionMode='pieces';
 const slash=String.fromCharCode(92),times=slash+'cdot ',inline=x=>slash+'('+x+slash+')';

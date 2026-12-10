@@ -24,7 +24,7 @@ const terms=['K1','P1','K2','P2'], plain={K1:'Eₖ₁',P1:'Eₚ₁',K2:'Eₖ₂'
 const strengths={K:['K'],P:['P'],B:['P','K'],0:[]};
 const school=[
  ['K','0',[[8,0,0,0],[12,0,0,0],[15,0,0,0],[20,0,0,0]],
- ["Puk po střele klouže po vodorovném betonu a třením se zastaví.", "Model vláčku zabrzdí na rovné koleji až do zastavení.", "Prázdný vozík při jízdě po dílně narazí na gumový doraz a zůstane stát."]],
+ ["Puk po střele klouže po rovném betonu, až se třením zastaví.", "Model vláčku zabrzdí na rovné koleji až do zastavení.", "Prázdný vozík při jízdě po dílně narazí na gumový doraz a zůstane stát."]],
  ['K','K',[[10,5,0,0],[15,5,0,0],[12,8,0,0],[16,12,0,0]],
  ["Hokejový puk přejede z hladkého ledu na drsnější plochu. Zpomalí, ale klouže dál.", "Autíčko na rovné trati přibrzdí a jede dál.", "Po mokrém hřišti klouže gumový míč. Na sušším úseku zpomalí, ale nezastaví se."]],
  ['P','0',[[0,0,6,0],[0,0,10,0],[0,0,15,0],[0,0,22.5,0]],
@@ -185,7 +185,7 @@ const heat='Q=m\\cdot c\\cdot \\Delta t';
 const bodyShare='Q=p_{\\mathrm{t}}\\cdot Q_{\\mathrm{vzniklé}}';
 const shut={K1:'Na začátku je těleso v klidu.',K2:'Na konci je těleso v klidu.',P1:'Počáteční bod je na nulové hladině.',P2:'Koncový bod je na nulové hladině.'};
 const raw={
- v1:x=>'Na začátku se pohybuje rychlostí '+x+'.', v2:x=>'Na konci sledovaného úseku má rychlost '+x+'.',
+ v1:x=>'Zpočátku má rychlost '+x+'.', v2:x=>'Nakonec má rychlost '+x+'.',
  h1:x=>'Počáteční výška nad nulovou hladinou je '+x+'.',h2:x=>'Koncová výška nad nulovou hladinou je '+x+'.',
  K1:x=>'Na začátku má kinetickou energii '+x+'.',K2:x=>'Na konci má kinetickou energii '+x+'.',
  P1:x=>'Na začátku má vůči nulové hladině potenciální energii '+x+'.',P2:x=>'Na konci má vůči nulové hladině potenciální energii '+x+'.',
@@ -250,19 +250,31 @@ function create([start,end,rows,stories],typeIndex,shares){
   story(known,show,i){
    const [intro,c]=cases[i];
    const parts=[intro],seen=new Set(),has=k=>known.includes(k);
-   const paired=(k,l,clause)=>{
-    if(!has(k)||!has(l))return;
-    parts.push(clause(show(k),show(l)));seen.add(k);seen.add(l);
-   };
-   paired('v1','v2',(a,b)=>'Rychlost se změní z '+a+' na '+b+'.');
-   paired('h1','h2',(a,b)=>'Na začátku je ve výšce '+a+' a na konci '+b+' nad stejnou nulovou hladinou.');
+   const take=k=>{seen.add(k);return show(k);};
+   if(typeIndex===0&&i===0&&has('v1')){
+    parts[0]='Puk po střele klouže po rovném betonu rychlostí '+take('v1')+' a třením se zastaví.';
+   }else if(has('v1')&&has('v2')&&!has('h1')&&!has('h2')){
+    parts.push('Přitom se rychlost změní z '+take('v1')+' na '+take('v2')+'.');
+   }else if(has('h1')||has('h2')){
+    const stage=i=>has('h'+i)?'je ve výšce '+take('h'+i)+(has('v'+i)?' a má rychlost '+take('v'+i):''):
+     has('v'+i)?'má rychlost '+take('v'+i):'';
+    const from=stage(1),to=stage(2);
+    if(from&&to)parts.push('Na začátku '+from+', na konci '+to+'.');
+    else parts.push((from?'Na začátku ':'Na konci ')+(from||to)+'.');
+    if(has('h1')&&has('h2'))parts.push('Obě výšky měřte od stejné úrovně.');
+   }
+   for(const k of ['m','v1','v2','K1','P1','K2','P2','loss','Q','dT'])if(has(k)&&!seen.has(k))parts.push(raw[k](take(k)));
    const air=start==='P'&&(end==='K'||end==='B')||start==='B'&&end==='K';
-   if(air)parts.push('Odpor vzduchu nezanedbávejte.');
-   for(const k of Object.keys(raw))if(has(k)&&!seen.has(k)&&k!=='g')parts.push(raw[k](show(k)));
+   if(air)parts.push('Při letu působí odpor vzduchu.');
    if(c===2100)parts.push('Led při tom netaje.');
-   if(!shares)parts.push('Předpokládejte, že celý úbytek mechanické energie ohřeje těleso.');
-   if(shares&&!has('p')&&(has('po')||has('c')||has('dT')||has('Q')))parts.push('Část energie ohřeje těleso, zbytek okolí.');
-   if(has('g'))parts.push(raw.g(show('g')));
+   if(!shares)parts.push('Předpokládejte, že se celý úbytek mechanické energie projeví ohřátím tělesa.');
+   else if(has('p')&&has('po'))parts.push('Z úbytku mechanické energie připadne '+take('p')+' na těleso a '+take('po')+' na okolí.');
+   else if(has('p'))parts.push(raw.p(take('p')));
+   else if(has('po'))parts.push(raw.po(take('po')));
+   else if(has('c')||has('dT')||has('Q'))parts.push('Část energie ohřeje těleso, zbytek okolí.');
+   if(has('c')&&has('g'))parts.push('Počítejte s měrnou tepelnou kapacitou '+take('c')+' a tíhovým zrychlením '+take('g')+'.');
+   else if(has('c'))parts.push('Měrná tepelná kapacita tělesa je '+take('c')+'.');
+   else if(has('g'))parts.push(raw.g(take('g')));
    return parts.join(' ');
   },
   validate(v){
