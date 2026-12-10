@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const G=window.Gas,M=G.modes,V=G.V,S=String.raw,$=id=>document.getElementById(id);
-const state=M.map(()=>({flags:{},condition:'isot',keys:[],auto:true,autoGoal:false,preview:null,lastGoal:null}));
+const state=M.map(()=>({flags:{},condition:'isot',keys:[],auto:true,autoGoal:false,preview:null,lastGoal:null,contexts:{}}));
 let tab=Math.max(0,M.findIndex(m=>location.hash==='#'+m.id)),current=null,mode='steps';
 const inline=t=>S`\(${t}\)`,block=t=>S`<div class="equation">\[${t}\]</div>`,num=G.num;
 const fmt=(x,u='')=>G.numberTex(x)+(u?S`\,${G.unit(u)}`:'');
@@ -126,17 +126,128 @@ function renderInputs(){
  $('apply').disabled=!current;
 }
 const names={dusík:['dusík','dusíku'],kyslík:['kyslík','kyslíku'],helium:['helium','helia'],argon:['argon','argonu'],vzduch:['vzduch','vzduchu']};
-const structures={
- rychlost:['V tlakové nádobě sledujeme pohyb molekul plynu.','Plyn v kovové baňce se ustálil na teplotě vodní lázně.','Na cvičné aparatuře zjišťujeme, jak rychle se pohybují částice plynu v uzavřené nádobě.','Zkoumáme plyn v zásobníku u laboratorní vývěvy.'],
- tlak:['Při zkoušce těsnosti sledujeme tlak plynu v ocelové nádobě.','Čidlo je připojené k uzavřenému zásobníku na zkušební stolici.','Na demonstračním zařízení zkoumáme, jak tlak plynu souvisí s pohybem molekul.','V dílně zkoumáme plyn v tlakové nádobě.'],
- rovnice:['Na zkušební stolici je uzavřený ocelový válec s plynem.','Servisní technik zjišťuje stav plynu v zásobníku.','V demonstrační sestavě je plyn uzavřený v nádobě s tlakovým čidlem.','Laborant má k dispozici uzavřenou nádobu se vzorkem plynu.']
+const storyBank={
+ rychlost:[
+  "Čidlo měří teplotu plynu ve skleněné baňce.",
+  "Kovová baňka s plynem ležela ve vodní lázni, dokud se teploty nevyrovnaly.",
+  "Při zkoušce teploměru necháme plyn v nádobě vyrovnat teplotu s okolím.",
+  "Plyn odebereme do uzavřené komory u laboratorní vývěvy.",
+  "Ze zásobníku napustíme vzorek plynu do měřicí nádoby.",
+  "Plyn v pístové komoře měříme se zajištěným pístem.",
+  "Plyn v měřicí komoře necháme vychladnout na stálou teplotu.",
+  "Baňku s plynem vyjmeme z chladnější lázně a hned odečteme teplotu.",
+  "Po zahřátí vzorku v peci necháme teplotu v nádobě ustálit.",
+  "V komoře plynového teploměru je uzavřený plyn."
+ ],
+ tlak:[
+  "Tlakoměr je připojený k uzavřené ocelové nádobě.",
+  "Při kalibraci snímače je vzorek plynu uzavřený v malé komoře.",
+  "Po přepuštění plynu uzavřeme ventil a změříme jeho stav v zásobníku.",
+  "Při zkoušce čidla je plyn uzavřený ve skleněné baňce.",
+  "V dílně odebrali vzorek plynu do měřicího válce.",
+  "Snímač tlaku měří stav plynu v komůrce plynového teploměru.",
+  "Zkoušíme zásobník školní aparatury. Při měření je uzavřený.",
+  "Po ustálení teploty v kontrolní nádobě změříme stav plynu.",
+  "Plyn z láhve odebereme do oddělené měřicí komory.",
+  "V dutině zkušebního pístového válce je uzavřený vzorek plynu."
+ ],
+ rovnice:[
+  "Na stole stojí uzavřený ocelový válec s plynem.",
+  "Ze zásobníku v dílně odebereme vzorek plynu do menší nádoby.",
+  "Skleněnou baňku naplníme plynem a uzavřeme ji.",
+  "Pro měření necháme plyn v kovové nádobě vyrovnat teplotu s okolím.",
+  "Po zkoušce dýchacího přístroje odebereme vzorek plynu do uzavřené nádoby.",
+  "Vzorek plynu uzavřeme do pístové komory a píst zajistíme.",
+  "Zkušební nádoba byla připojená k vývěvě. Před měřením přívod zavřeme.",
+  "V měřicí komoře plynového teploměru je uzavřený plyn.",
+  "V uzavřeném vaku odebereme plyn k laboratornímu měření.",
+  "V dílně kontrolují náplň uzavřené nádoby s plynem."
+ ],
+ isot:[
+  "Plyn v uzavřené stříkačce mění objem pomalu, takže se jeho teplota nemění.",
+  "Válec s plynem je ponořený ve vodní lázni. Pístem pohybujeme pomalu, aby teplota plynu zůstala stálá.",
+  "U pružného vaku se změní objem. Lázeň přitom udržuje teplotu uzavřeného plynu.",
+  "Plyn je pod pístem v termostatované komoře. Při posunutí pístu si plyn zachová teplotu.",
+  "Pod poklopem zkoušíme uzavřený měch. Objem měníme pomalu, teplotu držíme stálou.",
+  "Tenkostěnný válec necháme v lázni a pomalu posuneme píst. Teplota plynu se nezmění.",
+  "Balónek uzavřeme v boxu se stálou teplotou a necháme jeho objem pomalu změnit vnějším tlakem.",
+  "Ve školním modelu měníme objem plynu. Teploměr po celou dobu ukazuje stejnou hodnotu.",
+  "Ve válci s pístem obíhá kolem stěn voda. Při pomalé změně objemu drží teplotu plynu.",
+  "Při zkoušce tlakového čidla měníme objem vzorku plynu v měchu, ale ne jeho teplotu."
+ ],
+ isob:[
+  "Plyn je pod volným zatíženým pístem. Změníme mu teplotu, ale zatížení necháme stejné.",
+  "Válec s pohyblivým pístem přemístíme do jiné lázně. Plyn přitom mění objem při stálém tlaku.",
+  "Plyn v lehce pohyblivém měchu změní teplotu. Tlak v něm považujte za stálý.",
+  "V pružném vaku se mění teplota plynu. Vliv napnutí vaku zanedbejte, tlak je stálý.",
+  "Na pístové komůrce necháme stejné závaží a změníme teplotu plynu.",
+  "Tenký balónek necháme ustálit v prostředí s jinou teplotou, ale stejným tlakem. Napnutí obalu zanedbejte.",
+  "V dílně zkoušejí pístový válec. Při změně teploty se píst volně posune a tlak zůstane stejný.",
+  "V modelu plynového teploměru se plyn může rozpínat do měchu bez změny tlaku.",
+  "Ohřívač nebo chladič mění teplotu plynu ve válci. Na volně pohyblivý píst působí stále stejná vnější síla.",
+  "V komoře s lehkým pístem měníme teplotu uzavřeného plynu. Tlak v komoře se nemění."
+ ],
+ isoc:[
+  "Plyn uzavřeme v pevné nádobě a změníme jeho teplotu.",
+  "Baňku s tlakoměrem přemístíme do jiné vodní lázně. Její objem zůstává stejný.",
+  "Uzavřený vzorek plynu je v ocelovém zásobníku. Při změně teploty zanedbejte roztažnost stěn.",
+  "Plyn ve zkušebním válci změní teplotu. Píst je po celou dobu zajištěný.",
+  "Zavřenou nádobu s tlakovým čidlem přeneseme do místnosti s jinou teplotou.",
+  "Tlak v tuhé uzavřené baňce změříme při dvou teplotách.",
+  "Vzorek uzavřeme v pevné komůrce plynového teploměru. Při změně teploty se komůrka neroztahuje.",
+  "Měřicí nádoba s plynem projde dvěma zkušebními teplotami. Její objem považujte za stálý.",
+  "Pevná skleněná láhev s plynem zůstane během změny teploty uzavřená.",
+  "V topné a chladicí komoře zkoušejí zastavený pístový válec. Objem uzavřeného plynu se nemění."
+ ],
+ adia:[
+  "V dobře izolovaném válci pomalu posuneme píst. Děj považujte za vratný adiabatický.",
+  "Píst v izolované komoře změní objem uzavřeného plynu bez výměny tepla s okolím. Změnu berte jako vratnou.",
+  "V modelu izolované pístové komory měníme objem plynu vratně a adiabaticky.",
+  "Zkušební válec má izolované stěny a hladký píst. Změnu stavu plynu berte jako vratnou adiabatickou.",
+  "V tepelně izolované nádobě je plyn pod pohyblivou přepážkou. Při jejím posunu uvažujte vratný adiabatický děj.",
+  "Ve školním modelu pístového stroje měníme objem plynu bez přívodu či odvodu tepla. Změnu idealizujte jako vratnou.",
+  "Plyn pod pístem v izolačním pouzdře přejde do jiného stavu po vratné adiabatě.",
+  "Při měření posuneme píst v dobře izolované baňce. Nepočítejte s únikem plynu, třením ani přestupem tepla; děj je vratný.",
+  "Model čerpadla má tepelně izolovaný válec. Změnu objemu uzavřeného plynu považujte za vratnou adiabatickou.",
+  "Stěnami komory nepřechází žádné teplo. Plyn při posunutí pístu mění stav vratně."
+ ],
+ general:[
+  "Plyn zůstává uzavřený pod pohyblivým pístem. Porovnejte jeho dva stavy.",
+  "Při zkoušce měníme současně zatížení pístu a teplotu lázně, v níž je válec s plynem.",
+  "Uzavřený vak s plynem přeneseme do jiné tlakové komory. Změní se tlak i teplota.",
+  "Plyn v měchu přejde do jiného stavu. Ventil zůstává zavřený.",
+  "Pístový válec uvnitř komory nastavíme na nový tlak a novou teplotu.",
+  "Po přemístění balónku do jiného prostředí se změní jeho objem. Plyn neuniká.",
+  "V uzavřené stříkačce posuneme píst a zároveň změníme teplotu plynu.",
+  "S uzavřenou měřicí komorou provedeme dvě nastavení teploty a zatížení pístu.",
+  "Při zkoušce měkkého zásobníku změníme tlak v boxu i jeho teplotu.",
+  "Plyn je ve válci pod pohyblivou přepážkou. Mezi měřeními změníme objem i teplotu, množství plynu zůstane stejné."
+ ],
+ work:[
+  "Plyn zvedá zatížený píst. Jeho tlak při zvětšování objemu zůstává stálý.",
+  "Plyn v komůrce se rozpíná proti stálému tlaku a posouvá přepážku.",
+  "Ve školním modelu stroj roztáhne měch s plynem. Rozpínání probíhá při stálém tlaku.",
+  "Ohřátý plyn pohne pístem válce vzhůru. Během rozpínání se tlak nemění.",
+  "V laboratoři necháme plyn roztlačit pohyblivou stěnu. Na stěnu působí stále stejný tlak.",
+  "V modelu plynového teploměru se plyn ohřeje a napne lehký měch. Tlak v něm berte jako stálý.",
+  "Plyn rozpínající se pod zatíženým pístem přesune zátěž do vyšší polohy. Tlak je přitom stálý.",
+  "Při ohřevu plyn vysune tyč připevněnou k pístu. Během pohybu považujte tlak za stálý.",
+  "Plyn se při stálém tlaku rozpíná a pomalu zvedá volný píst ve válci.",
+  "Ve zkušebním válci plyn posune píst připojený k táhlu. Při rozpínání se tlak nemění."
+ ],
+ engine:[
+  "Pístový tepelný stroj dokončí jeden pracovní cyklus. Údaje počítejte na jeden cyklus.",
+  "Tepelný stroj využívá teplo z horké lázně a zbytek odevzdává chladnější vodě.",
+  "Při zkoušce modelu motoru odečítáme údaje sečtené za jeden pracovní cyklus.",
+  "Výukový tepelný stroj roztáčí malý setrvačník. Údaje patří k jednomu cyklu.",
+  "Model elektrárny bere teplo z ohřívače a část odevzdává vodnímu chladiči.",
+  "Tepelný stroj má kovový ohřívač a vodou chlazenou stěnu.",
+  "V dílně zkoušejí vzduchový tepelný motor. Zajímají nás hodnoty za jeden cyklus.",
+  "Při měření tepelného stroje rozlišujeme teplo z ohřívače a teplo odevzdané chladiči.",
+  "Malý model tepelného stroje běží mezi dvěma lázněmi. Údaje o energii jsou za jeden cyklus.",
+  "Motor napojený na dva tepelné zásobníky vykonává práci. Počítejte s jedním cyklem."
+ ],
 };
-const choiceText={
- isot:['Plyn v uzavřené stříkačce mění objem tak pomalu, že si udržuje stejnou teplotu.','V nádobě s pohyblivým pístem drží vodní lázeň teplotu plynu stálou.'],
- isob:['Plyn v uzavřeném válci s volným zatíženým pístem mění teplotu při stálém tlaku.','Válcem s lehce pohyblivým zatíženým pístem necháme plyn ohřát nebo ochladit při stálém tlaku.'],
- isoc:['Uzavřený plyn v pevné nádobě mění teplotu; objem nádoby se nemění.','V tuhé baňce s tlakovým čidlem sledujeme změnu stavu uzavřeného plynu.'],
- adia:['V tepelně izolovaném válci měníme objem plynu plynulým pohybem pístu. Děj považujeme za vratný adiabatický.','V modelu pístové komory prochází uzavřený plyn vratnou adiabatickou změnou bez výměny tepla s okolím.'],
- general:['Plyn zůstává uzavřený ve válci s pohyblivým pístem. Současně se mění jeho tlak, objem i teplota.','Při pokusu měníme stav stejného množství plynu uzavřeného ve válci.']};
 const clauses={
  T:x=>'plyn má teplotu '+x,p:x=>'jeho absolutní tlak je '+x,V:x=>'nádoba má objem '+x,m:x=>'hmotnost plynu je '+x,m0:x=>'jedna částice má hmotnost '+x,M:x=>'molární hmotnost plynu je '+x,
  rho:x=>'hustota plynu je '+x,v:x=>'střední kvadratická rychlost částic je '+x,E:x=>'střední kinetická energie jedné částice je '+x,n:x=>'látkové množství plynu je '+x,N:x=>'ve vzorku je '+x+' částic',Nv:x=>'počet částic připadající na jednotku objemu je '+x,
@@ -148,17 +259,14 @@ const proper=s=>s[0].toLocaleUpperCase('cs')+s.slice(1);
 function story(c){
  const {f,sc,inputs,goals}=c,kind=M[tab].id;
  const goal=goals[0];
- let intro;
- if(kind==='deje'){
-  const item=choiceText[(/adia/i.test(f.id)?'adia':/isob/i.test(f.id)?'isob':/isoc/i.test(f.id)?'isoc':f.id)]??choiceText.general;
-  intro=item[sc.variant%2];
- }else if(kind==='stroje'){
-  intro=f.id==='work'?'Plyn ve školním válci se při stálém tlaku rozpíná a zvedá zatížený píst.':['U modelového tepelného stroje sledujeme jeden celý pracovní cyklus.','Při vyhodnocení školního modelu tepelného stroje počítáme s hodnotami za jeden cyklus.'][sc.variant%2];
- }else{
-  const [nom,gen]=names[sc.gas];
+ const situation=kind==='deje'?(/adia/i.test(f.id)?'adia':/isob/i.test(f.id)?'isob':/isoc/i.test(f.id)?'isoc':f.id)
+  :kind==='stroje'?(f.id==='work'?'work':'engine'):kind;
+ const options=storyBank[situation]??storyBank.general;
+ let intro=options[sc.context%options.length];
+ if(['rychlost','tlak','rovnice'].includes(kind)){
+  const [nom]=names[sc.gas];
   const masses=inputs.filter(o=>o.key==='M'||o.key==='m0');
-  const specific=masses.length>0&&masses.every(o=>same(o.si,G.classroomInput(o.key,sc.values[o.key],sc.variant).si))&&!['M','m0'].includes(goal);
-  intro=specific?['Ve školní laboratoři je v nádobě '+nom+'.','Při měření zkoumáme vzorek '+gen+'.','Pro školní pokus máme v nádobě '+nom+'.','V uzavřené laboratorní nádobě sledujeme vlastnosti '+gen+'.'][sc.variant]:structures[kind][sc.variant];
+  if(masses.length&&masses.every(o=>same(o.si,G.classroomInput(o.key,sc.values[o.key],sc.variant).si))&&!['M','m0'].some(k=>goals.includes(k)))intro+=' Ve vzorku je '+nom+'.';
  }
  const sentences=[];
  for(let i=0;i<inputs.length;i+=2){
@@ -269,9 +377,11 @@ function generate(focus,reseed=true,baseOnly=false){
  if(!goals.length){
   clear(s.keys.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu.':'Klikni na dlaždice veličin, které mají být zadané.');renderKnown(focus);return;
  }
+ const contextKey=tab===3?s.condition:tab===4?(f.id==='work'?'work':'engine'):'main';
+ const context=s.contexts[contextKey]??0;
  let best=null,score=Infinity,error='Z těchto hodnot se nepodařilo sestavit úlohu.';
  for(let i=0;i<36;i++){
-  const sc=scenario(f),inputs=s.keys.map(k=>G.classroomInput(k,sc.values[k],sc.variant));
+  const sc={...scenario(f),context},inputs=s.keys.map(k=>G.classroomInput(k,sc.values[k],sc.variant));
   try{
    const values=G.calculate(f,goals[0],inputs,steps);
    if('eta' in values&&'ec' in values&&values.eta>values.ec)throw new Error('Účinnost stroje překračuje Carnotovu mez.');
@@ -283,7 +393,7 @@ function generate(focus,reseed=true,baseOnly=false){
   }catch(e){error=e.message;}
  }
  if(!best){clear(error);renderKnown(focus);return;}
- current=best;s.previousExample=best.signature;
+ current=best;s.previousExample=best.signature;s.contexts[contextKey]=(context+1)%10;
  setNote();renderKnown(focus);renderTask();
 }
 function conversion(o){

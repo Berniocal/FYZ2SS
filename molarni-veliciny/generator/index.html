@@ -150,12 +150,14 @@ const bank={
  solid:[
   ['V odměrném válci je vzorek destilované vody.','vody','molekul',18,1000,[.5,1,2.5,5,10,20]],
   ['V dílně připravili plný hliníkový hranol.','hliníku','atomů',27,2700,[.5,1,2,3,5,8]],
-  ['Při vážení porovnáváme dva vzorky. V tomto příkladu pracuj s plným kusem mědi.','mědi','atomů',63.5,8960,[.2,.4,.8,1,2,4]],
+  ['Na laboratorní váhu položíme plný měděný plíšek.','mědi','atomů',63.5,8960,[.2,.4,.8,1,2,4]],
   ['Do odměrného válce nalili čistý ethanol.','ethanolu','molekul',46,790,[.25,.5,1,2,3,5]],
   ['Ve školní sbírce je plný krystal křemene.','křemene','vzorcových jednotek',60,2650,[.5,1,2,3,4,6]],
   ['Na misce leží plný krystal chloridu sodného bez dutin.','chloridu sodného','vzorcových jednotek',58.5,2160,[.2,.4,.8,1,2,3]],
   ['V laboratoři máme zkumavku s čistým glycerolem.','glycerolu','molekul',92,1260,[.2,.3,.5,1,2,3]],
-  ['Při měření posuzujeme plný železný váleček.','železa','atomů',56,7870,[.25,.5,1,2,3,4]]
+  ['Na polici v dílně leží plný železný váleček.','železa','atomů',56,7870,[.25,.5,1,2,3,4]],
+  ['Při měření hustoty ponoříme do odměrného válce plný zinkový díl.','zinku','atomů',65.4,7140,[.1,.25,.5,1,2]],
+  ['Máme kus mramoru. Počítej s čistým uhličitanem vápenatým a s objemem pevného materiálu.','uhličitanu vápenatého','vzorcových jednotek',100,2700,[.1,.2,.4,.5,.75,1]]
  ],
  gas:[
   ['V pružném vaku je vzorek oxidu uhličitého.','oxidu uhličitého','molekul',44,[.1,.25,.5,1,2,3]],
@@ -163,7 +165,11 @@ const bank={
   ['Balónek naplnili čistým heliem.','helia','atomů',4,[.25,.5,1,1.5,2,3]],
   ['Do vaku na odběr plynu napustili dusík.','dusíku','molekul',28,[.1,.25,.5,1,2,3]],
   ['Ze zásobníku v dílně odebrali vzorek argonu.','argonu','atomů',40,[.1,.25,.5,1,2,3]],
-  ['Ve výukovém pokusu je v nádobě čistý neon.','neonu','atomů',20.2,[.1,.25,.5,1,2,3]]
+  ['Z nádoby na plnění výbojek odebereme čistý neon.','neonu','atomů',20.2,[.1,.25,.5,1,2,3]],
+  ['Při školním pokusu zachytíme vodík do odběrového vaku.','vodíku','molekul',2,[.05,.1,.25,.5,1]],
+  ['Ve školní sbírce je uzavřená nádoba se vzorkem kryptonu.','kryptonu','atomů',83.8,[.05,.1,.25,.5,.75]],
+  ['V laboratoři odeberou vzorek čistého xenonu do plynotěsné nádoby.','xenonu','atomů',131.3,[.025,.05,.1,.25,.5]],
+  ['Do uzavřené plynové komory napustí čistý methan.','methanu','molekul',16,[.1,.25,.5,1,1.5,2]]
  ]};
 const units={m:{g:1,kg:1000,mg:.001},M:{'g/mol':1,'kg/mol':1000},n:{mol:1,mmol:.001},N:{'':1},V:{l:1,ml:.001,'cm³':.001,'dm³':1,'m³':1000},Vm:{'l/mol':1,'ml/mol':.001,'dm³/mol':1,'cm³/mol':.001,'m³/mol':1000},r:{'g/l':1,'kg/m³':1,'g/cm³':1000,'kg/l':1000}};
 const alt=(mode,k)=>({V:mode==='gas'?'l':'cm³',Vm:mode==='gas'?'l/mol':'cm³/mol',r:mode==='gas'?'g/l':'g/cm³'})[k]||labels[k][2];
