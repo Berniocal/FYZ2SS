@@ -41,7 +41,7 @@ function get(m){
  return S.get(k);
 }
 function knownNow(){
- const s=get(m);return Object.fromEntries(s.known.map(k=>[k,k in s.overrides?fromUnit(parse(s.overrides[k]),displayUnit(k)):s.sample.values[k]]));
+ const s=get(m);return Object.fromEntries(s.known.map(k=>[k,k in s.overrides?fromUnit(parse(s.overrides[k]),displayUnit(k)):E.schoolGiven(m,k,s.sample)]));
 }
 function fresh(initial=false){
  const s=get(m);
@@ -71,7 +71,7 @@ function picks(){
 function fields(){
  const s=get(m);
  insert($('known-values'),s.known.map(k=>{
-  const u=displayUnit(k),a=k in s.overrides?s.overrides[k]:fInput(toUnit(s.sample.values[k],u));
+  const u=displayUnit(k),a=k in s.overrides?s.overrides[k]:fInput(toUnit(E.schoolGiven(m,k,s.sample),u));
   return '<div class="value"><label for="known-'+k+'">'+caption(k)+'</label><input id="known-'+k+'" type="text" inputmode="decimal" value="'+esc(a)+'"><span class="unit">'+esc(u)+'</span></div>';
  }).join('')||'<p class="muted small">Nejdřív vyberte známé veličiny.</p>');
  s.known.forEach(k=>$('known-'+k).addEventListener('input',e=>{s.overrides[k]=e.target.value;problem(E.plans(m,s.known));}));

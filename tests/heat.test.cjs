@@ -25,6 +25,17 @@ for(const m of models){
     assert(E.refs(flat).every(x=>x in given||x in (m.constants??{})),m.id+' '+k);
     tested++;
    }
+   const shownGiven=Object.fromEntries(set.map(k=>[k,E.schoolGiven(m,k,sample)]));
+   for(const k of set.filter(k=>['K','°C'].includes(m.quantities[k].unit))){
+    assert(E.close(shownGiven[k],Number(shownGiven[k].toFixed(2))),m.id+' příliš dlouhá zadaná teplota '+k);
+    if(m.balanceIntro&&k==='dT')assert(shownGiven[k]>0&&shownGiven[k]<=v.loss/(v.m*v.c)+1e-12);
+   }
+   for(const [k,plan] of Object.entries(plans)){
+    const solved=E.solve(m,shownGiven,plan);
+    assert(!solved.error,m.id+' '+i+' '+k+' zobrazené vstupy '+JSON.stringify(shownGiven)+' '+solved.error);
+    const value=E.value(E.flat(E.combine(plan,k)),{...m.constants,...shownGiven});
+    assert(E.close(solved.values[k],value)||Math.abs(solved.values[k]-value)<1e-8);
+   }
    const show=k=>'<'+k+'>', story=m.story([...set,...Object.keys(m.constants??{})],show,sample.scene);
    for(const k of set)assert(story.includes(show(k)),m.id+' '+k+' '+story);
    assert(!story.includes('\n'));
@@ -111,6 +122,10 @@ for(const m of HeatMechanicalWithoutShares){
  }
 }
 assert.equal(HeatMechanicalWithoutShares.length,HeatMechanical.length);
+const warming=HeatMechanicalWithoutShares[0];
+assert.equal(E.schoolGiven(warming,'dT',{values:{dT:0.853333333333,m:1,c:450,loss:384}}),.85);
+assert.equal(E.schoolGiven(warming,'dT',{values:{dT:.096,m:1,c:400,loss:38.4}}),.09);
+assert.equal(E.schoolGiven(warming,'dT',{values:{dT:.0051,m:1,c:400,loss:2.04}}),.005);
 assert.equal(E.scale('km/h')*72,20);
 assert.equal(E.scale('kJ/(kg·K)')*.45,450);
 assert(HeatMechanicalOverviewWithoutShares.every(([label,form])=>!label.includes('Podíl')&&!form.includes('p_{')));
