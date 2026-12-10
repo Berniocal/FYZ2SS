@@ -37,16 +37,31 @@ const school=[
  ["Vozík vjede z podlahy na nájezd a zastaví dřív, než dosáhne vrcholu.", "Míček se po odpalu kutálí do kopce, až se na chvíli zastaví.", "Model vláčku při jízdě z roviny vjede do stoupání a zastaví."]],
  ['P','B',[[0,10,30,20],[0,14,40,24],[0,18,48,25],[0,20,60,25]],
  ["Míč spadne z lávky. Jeho pohyb porovnejte při uvolnění a při průletu kolem zábradlí o patro níže.", "Při zkoušce pustíme z ochozu míč. Druhý údaj odečteme, když míč mine značku na stěně.", "Při pokusu pustíme tenisový míček z balkonu. Druhý stav zachytí kamera pod balkonem ještě před dopadem."]],
- ['K','B',[[12,6,0,3],[16,8,0,5],[20,10,0,8],[15,5,0,7]],
+ ['K','B',[[12,6,0,3],[16,8,0,5],[20,10,0,8],[15,5,0,6]],
  ["Autíčko vjede z podlahy na rampu. U horní značky ještě jede, ale už pomaleji.", "Míček vyjede z roviny po mírném kopci vzhůru. Porovnejte jeho pohyb na úpatí a u značky výš ve svahu.", "Prázdný vozík vyjíždí ze skladu po nájezdu a zpomaluje. Sledujte ho od podlahy skladu po značku na nájezdu."]],
  ['B','0',[[6,0,3,0],[10,0,5,0],[12,0,4,0],[8,0,10,0]],
  ["Nářadí se po střeše sesune k okapu, spadne a dopadne bez odrazu. Sledujte ho od chvíle, kdy už po střeše klouže.", "Autíčko sjede z police po žlabu a na koberci pod ní zastaví. Na horním konci žlabu už se pohybuje.", "Při opravě okapu spadne uvolněná část nářadí do měkké zeminy. První údaj platí ve chvíli, kdy se nářadí už pohybuje těsně u střechy."]],
  ['B','K',[[8,20,30,0],[10,25,40,0],[15,30,50,0],[12,24,60,0]],
  ["Z lávky hodíme míč šikmo dolů. Jeho pohyb porovnejte při hodu a těsně před dopadem.", "Kus ledu sjede ze střechy a padá dál. Porovnejte okamžik, kdy opustil okap, a okamžik těsně nad zemí.", "Míček sjede po šikmé desce u zábradlí. Druhý údaj platí těsně před tím, než míček dopadne na zem."]],
- ['B','P',[[3,0,5,2],[5,0,12,3],[6,0,15,8],[8,0,20,8]],
+ ['B','P',[[3,0,6,2],[5,0,12,3],[6,0,15,8],[8,0,20,8]],
  ["Krabice s nářadím už klouže po vykládacím žlabu. Na nižší plošině ji zastaví gumová podložka.", "Autíčko vjede z vyššího patra modelové dráhy do klesání. Na spodní plošině zastaví o doraz.", "Kus ledu se sesouvá ze svahu. Na níže položené terase ho zastaví drsný povrch."]],
- ['B','B',[[8,12,8,3],[10,15,12,4],[12,16,18,8],[15,20,22,10]],
+ ['B','B',[[8,11,8,3],[10,14,12,4],[12,16,18,8],[15,20,22,10]],
  ["Prázdný vozík sjíždí po drsné rampě. Porovnejte jeho pohyb u horní a dolní značky.", "Krabice klouže po vykládacím žlabu. Ještě za jízdy projede kolem dvou značek v různých výškách.", "Autíčko jede z kopce po modelové trati. Na klesajícím úseku porovnejte stav, kdy míjí první značku, se stavem u druhé značky."]]
+];
+// Effective sample properties for each scenario, in J/(kg·K) and kg.
+const sampleMaterial=[
+ [[1600,.16],[500,1.2],[500,12]], // puck, model train, workshop cart
+ [[1600,.16],[1400,.3],[1800,.5]], // puck, plastic model car, rubber ball
+ [[460,.8],[850,3],[460,.25]], // hammer, clay roof tile, steel padlock
+ [[500,15],[2100,2],[1400,.3]], // tool crate, ice, plastic model car
+ [[2100,1.2],[460,.05],[1800,.15]], // ice, steel key, practice ball
+ [[500,12],[1500,.045],[500,1.2]], // cart, golf ball, model train
+ [[1800,.45],[1800,.45],[1800,.058]], // inflated balls, tennis ball
+ [[1400,.3],[1800,.45],[500,12]], // plastic model car, ball, cart
+ [[460,.8],[1400,.3],[460,.8]], // steel tools, plastic model car, steel tools
+ [[1800,.45],[2100,1.2],[1800,.15]], // ball, ice, ball
+ [[500,15],[1400,.3],[2100,2]], // tool crate, plastic model car, ice
+ [[500,12],[900,3],[1400,.3]] // cart, crate, plastic model car
 ];
 const eq=(title,left,right,extra={})=>({title,left,right,...extra});
 const add=a=>a.length>1?['+',...a]:a[0]??0;
@@ -109,7 +124,7 @@ function create([start,end,rows,stories],typeIndex,shares){
   sample(i){
    const [vv1,v2,h0,h2]=rows[i%rows.length];
    const v1=start==='P'?0:vv1,h1=start==='K'?0:h0;
-   const j=i%8,m=[.25,.4,.75,1.2,.35,.5,1.25,1.6][j],c=[400,450,400,500,450,400,500,400][j];
+   const scene=i%stories.length,[c,m]=sampleMaterial[typeIndex][scene];
    const v={m,g:10,v1,v2,h1,h2,K1:m*v1*v1/2,K2:m*v2*v2/2,P1:m*10*h1,P2:m*10*h2,c};
    const loss=v.K1+v.P1-v.K2-v.P2;
    let Q=loss;
@@ -118,7 +133,7 @@ function create([start,end,rows,stories],typeIndex,shares){
     Object.assign(v,{p,po:1-p});Q*=p;
    }
    Object.assign(v,{loss,Q,dT:Q/(m*c)});
-   return {scene:i%stories.length,values:Object.fromEntries(Object.keys(quantities).map(k=>[k,v[k]]))};
+   return {scene,values:Object.fromEntries(Object.keys(quantities).map(k=>[k,v[k]]))};
   },
   story(known,show,i){
    const parts=[stories[i]];
@@ -128,6 +143,7 @@ function create([start,end,rows,stories],typeIndex,shares){
    for(const k of Object.keys(raw))if(known.includes(k))parts.push(raw[k](show(k)));
    if(!shares)parts.push('Předpokládejte, že celý úbytek mechanické energie ohřeje těleso.');
    if(shares&&!known.includes('p')&&(known.includes('po')||known.includes('c')||known.includes('dT')||known.includes('Q')))parts.push('Úbytek mechanické energie se v tomto modelu rozdělí mezi těleso a okolí.');
+   if(known.includes('c')&&sampleMaterial[typeIndex][i][0]===2100)parts.push('Led při tom netaje.');
    return parts.join(' ');
   },
   validate(v){
