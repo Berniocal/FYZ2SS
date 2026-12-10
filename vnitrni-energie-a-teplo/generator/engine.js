@@ -126,6 +126,19 @@ function combine(plan,k,onStep){
  return x;
 }
 const decimal=(x,n)=>Number(x.toFixed(n));
+function schoolGiven(model,k,sample){
+ const raw=sample.values[k],u=model.quantities[k].unit;
+ if(u!=='°C'&&u!=='K')return raw;
+ const v=sample.values;
+ // If the warm-up is given, it cannot imply more heat than the mechanical loss.
+ const max=model.balanceIntro&&k==='dT'?v.loss/(v.m*v.c):Infinity;
+ for(let digits=2;digits<=7;digits++){
+  const step=10**digits, x=decimal(raw,digits);
+  const given=x>max+1e-12?Math.floor(max*step+1e-10)/step:x;
+  if(given!==0||raw===0)return given;
+ }
+ return raw;
+}
 const close=(a,b)=>Math.abs(a-b)<=1e-12*Math.max(Math.abs(a),Math.abs(b),1e-12);
 function rounded(x,mid=false){
  if(!Number.isFinite(x)||x===0)return x;
@@ -164,5 +177,5 @@ function tex(x,fmt=String,prec=0,inFraction=false){
 }
 function effUnit(q){return q.storyUnit==='%'?'%':q.unit;}
 function scale(u){return ({'%':.01,g:.001,cm:.01,dm:.1,'km/h':1/3.6,'kJ/(kg·K)':1000})[u]??1;}
-root.HeatEngine={plans,config,solve,combine,tex,utex,flat,refs,value,rounded,close,f,effUnit,scale,isolate,eq};
+root.HeatEngine={plans,config,solve,combine,tex,utex,flat,refs,value,rounded,close,f,effUnit,scale,isolate,eq,schoolGiven};
 })(globalThis);
