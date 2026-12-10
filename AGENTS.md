@@ -3,10 +3,13 @@
 Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejprve si otevři jeho aktuální [Trenažér fyziky](https://bernio.cz/trenazer/) a příbuzné počítadlo, například [rovnoměrný pohyb](https://bernio.cz/pocitadla/rovnopohyb.html) nebo [rovnoměrně zrychlený pohyb](https://bernio.cz/pocitadla/nerovpohyb.html). Z nich převezmi to, co funguje: konkrétní slovní situace, krátká čísla, malý počet ovládacích prvků a postup ve vzorcích.
 
 ## Zadání
+- Než začneš kódovat, připrav pro záložku stručnou kartu: schválené výchozí vztahy a značky, povolené jednotky a velikosti vstupů, volitelná rozšíření s výchozím stavem a aspoň jeden vzor zadání s řešením. Vycházej z poslední schválené verze a ze školního zápisu; pokud Jan dodá vlastní seznam, použij jen jeho výchozí vztahy. Odvozené tvary patří do řešení, ne jako další nevyžádané vzorce do přehledu.
 - Jeden souvislý český odstavec, klidně několik vět. Kontext, číselné údaje i otázka patří přímo do textu. Nepřidávej odrážky se známými, seznam značek ani zápis typu „a = …“.
 - Střídej různé věrohodné situace, ne jen čísla ve stejné šabloně. Inspiruj se českými učebními příklady, ale texty piš vlastní. Řád čísel a jednotky ověř podle situace.
 - Vybírej zadání také podle skutečného výsledku: hodí se celá čísla, půlky, čtvrtiny, osminy, pětiny, desetiny i dvacetiny (například 0,125, 3,75 nebo 12,4). Nestav úlohy pořád na výsledcích 0,5 nebo 1; střídej náročnost a zachovej vícekrokové příklady. Přirozená přesnost fyzikálních konstant má přednost před zaokrouhlením na hezké číslo. Výsledky musejí skutečně vycházet z údajů v zadání.
 - Vstupní údaje mají být fyzikálně přiměřené. Například 18 km/h a 4 s na cyklostezce, 45 otáček za minutu u singlu, stovky otáček za minutu při odstřeďování.
+
+- Jednotku zadání vybírej podle situace: vhodná jsou přirozená celá čísla (obvykle jednotky až stovky) nebo krátká desetinná čísla. U vzdálenosti lze 200 cm, 20 dm či 2 m, ale místo 10 000 cm dej 100 m. Rychlost těles běžně střídej v m/s a km/h, zrychlení nech v m/s². U síly použij N, nebo kN, pokud to odpovídá měřítku. Konstanty a mikroskopické veličiny nech v jejich obvyklé jednotce a použij vědecký zápis. Respektuj specifické výjimky (např. střední kvadratickou rychlost molekul v m/s).
 
 ## Výběr veličin
 - Automaticky dávej jen nejmenší potřebnou množinu nezávislých známých. Ruční výběr respektuj i při generování další úlohy.
@@ -21,5 +24,9 @@ Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejpr
 - Přesnou rovnost zapisuj znakem `=`. Zaokrouhlení nebo přibližnou rovnost zapisuj znakem `≐` (v MathJaxu `\doteq`), nikoli dvojitou vlnovkou. Platí také pro dosazení, převody a konstanty.
 - Před dosazením převeď hmotnost na kg a objem na m³; v převodech i při dosazování vždy piš jednotky. Hustotu uváděj pouze v kg/m³, hmotnost v kg, objem v m³, látkové množství v mol a počet částic bez jednotky. Výjimky pro výstup jsou molární hmotnost v g/mol a molární objem v l/mol. Při výpočtu v SI z nich dělej kg/mol a m³/mol a převod vysvětli v řešení.
 - Před nasazením zkontroluj skutečné zobrazené zadání, blokování dopočitatelných veličin, obnovu výběru po odškrtnutí, oba režimy, vlastní hodnoty a zobrazení na mobilu.
+
+## Vnitřní energie a teplo
+- V zadání střídej rychlost tělesa v m/s a km/h, měrnou tepelnou kapacitu v J/(kg·K) a kJ/(kg·K); tíhové zrychlení je vždy v m/s². U použité varianty ukaž potřebný převod před dosazením a ověř řešení ze skutečně zadaných hodnot.
+- Rozdělení energie na těleso a okolí je volitelné, výchozí stav je vypnuto. Bez něj není podíl v zadání, dlaždicích, přehledu vzorců ani výpočtu; řeší se idealizovaný případ, kdy celý úbytek mechanické energie ohřeje těleso. S rozšířením ověř i dopočet druhého podílu. Testuj oba stavy a oba způsoby řešení.
 
 Vzor: [Molární veličiny ve FYZ2SS](https://bernio.cz/FYZ2SS/molarni-veliciny/generator/).

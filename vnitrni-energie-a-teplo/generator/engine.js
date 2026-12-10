@@ -146,7 +146,7 @@ function f(x,tex=false){
  const s=Intl.NumberFormat('cs-CZ',{useGrouping:false,maximumFractionDigits:12}).format(a);
  return tex?s.replace(',','{,}'):s;
 }
-const units={'':'','%':'\\%','°C':'{}^\\circ\\mathrm{C}','m²':'\\mathrm{m^2}','m/s²':'\\mathrm{m/s^2}','J/(kg·K)':'\\mathrm{J/(kg\\cdot K)}','W/(m·K)':'\\mathrm{W/(m\\cdot K)}'};
+const units={'':'','%':'\\%','°C':'{}^\\circ\\mathrm{C}','m²':'\\mathrm{m^2}','m/s²':'\\mathrm{m/s^2}','J/(kg·K)':'\\mathrm{J/(kg\\cdot K)}','kJ/(kg·K)':'\\mathrm{kJ/(kg\\cdot K)}','W/(m·K)':'\\mathrm{W/(m\\cdot K)}'};
 const utex=u=>units[u]??'\\mathrm{'+u+'}';
 function tex(x,fmt=String,prec=0,inFraction=false){
  if(!arr(x))return typeof x==='string'?fmt(x):f(x,true);
@@ -163,6 +163,6 @@ function tex(x,fmt=String,prec=0,inFraction=false){
  return p<prec?'\\left('+s+'\\right)':s;
 }
 function effUnit(q){return q.storyUnit==='%'?'%':q.unit;}
-function scale(u){return ({'%':.01,g:.001,cm:.01,dm:.1})[u]??1;}
+function scale(u){return ({'%':.01,g:.001,cm:.01,dm:.1,'km/h':1/3.6,'kJ/(kg·K)':1000})[u]??1;}
 root.HeatEngine={plans,config,solve,combine,tex,utex,flat,refs,value,rounded,close,f,effUnit,scale,isolate,eq};
 })(globalThis);
