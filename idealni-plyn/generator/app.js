@@ -236,7 +236,7 @@ const storyBank={
   "Ve zkušebním válci plyn posune píst připojený k táhlu. Při rozpínání se tlak nemění."
  ],
  engine:[
-  "Pístový tepelný stroj dokončí jeden pracovní cyklus. Údaje počítejte na jeden cyklus.",
+  "Ve zkušebně běží malý pístový motor.",
   "Tepelný stroj využívá teplo z horké lázně a zbytek odevzdává chladnější vodě.",
   "Při zkoušce modelu motoru odečítáme údaje sečtené za jeden pracovní cyklus.",
   "Výukový tepelný stroj roztáčí malý setrvačník. Údaje patří k jednomu cyklu.",
@@ -268,11 +268,43 @@ function story(c){
   const masses=inputs.filter(o=>o.key==='M'||o.key==='m0');
   if(masses.length&&masses.every(o=>same(o.si,G.classroomInput(o.key,sc.values[o.key],sc.variant).si))&&!['M','m0'].some(k=>goals.includes(k)))intro+=' Ve vzorku je '+nom+'.';
  }
- const sentences=[];
- for(let i=0;i<inputs.length;i+=2){
-  const seg=inputs.slice(i,i+2).map(o=>clauses[o.key](inline(fmt(num(o.x,'exact'),o.unit))));
-  sentences.push(proper(seg.join(' a '))+'.');
+ const sentences=[],given=Object.fromEntries(inputs.map(o=>[o.key,inline(fmt(num(o.x,'exact'),o.unit))]));
+ const list=parts=>parts.length<2?parts[0]??'':parts.slice(0,-1).join(', ')+' a '+parts.at(-1);
+ const take=key=>{const x=given[key];delete given[key];return x;};
+ const has=key=>key in given;
+ if(kind==='rychlost'&&sc.context===0&&has('T')){
+  intro=intro.replace(options[0],'Teploměr ve skleněné baňce ukazuje '+take('T')+'.');
  }
+ const line=parts=>{if(parts.length)sentences.push(proper(list(parts))+'.');};
+ if(kind==='deje'){
+  const pairs=[['p','absolutní tlak'],['V','objem'],['T','teplota']];
+  const before=pairs.filter(([k])=>has(k+'1')),after=pairs.filter(([k])=>has(k+'2'));
+  if(before.length===1&&after.length===1&&before[0][0]===after[0][0]){
+   const [key,name]=before[0],x=take(key+'1'),y=take(key+'2');
+   const change='se změní';
+   sentences.push(proper(name)+' '+change+' z '+x+' na '+y+'.');
+  }else{
+   const state=(group,i)=>group.map(([k])=>({p:'absolutní tlak',V:'objem',T:'teplotu'}[k])+' '+take(k+i));
+   const initial=state(before,1),final=state(after,2);
+   if(initial.length)sentences.push('Na začátku má plyn '+list(initial)+'.');
+   if(final.length)sentences.push('Po změně má '+list(final)+'.');
+  }
+ }else if(kind==='stroje'){
+  if(has('p')&&has('dv'))sentences.push('Při tlaku '+take('p')+' se objem zvětší o '+take('dv')+'.');
+  const heat=[];
+  if(has('Q1'))heat.push('přijme '+take('Q1')+' tepla');
+  if(has('Q2'))heat.push('odevzdá chladiči '+take('Q2')+' tepla');
+  if(has('W')&&f.id!=='work')heat.push('vykoná práci '+take('W'));
+  if(heat.length)sentences.push('Za cyklus stroj '+list(heat)+'.');
+  if(has('Th')&&has('Tc'))sentences.push('Ohřívač má teplotu '+take('Th')+', chladič '+take('Tc')+'.');
+ }else{
+  const state=[['V','objem'],['p','absolutní tlak'],['T','teplotu']].filter(([k])=>has(k));
+  if(state.length)sentences.push('Plyn má '+list(state.map(([k,label])=>label+' '+take(k)))+'.');
+ }
+ for(const group of [['m','n'],['m0','M'],['v','E'],['N','Nv'],['rho'],['kap'],['p','dv'],['W'],['Th','Tc'],['eta','ec']]){
+  line(group.filter(has).map(k=>clauses[k](take(k))));
+ }
+ for(const k of Object.keys(given))line([clauses[k](take(k))]);
  const accusative=k=>({v:'střední kvadratickou rychlost',E:'střední kinetickou energii',eta:'skutečnou účinnost',ec:'Carnotovu účinnost',W:'práci vykonanou plynem'})[k]??V[k][1].replace(/teplota$/, 'teplotu').replace(/konstanta$/, 'konstantu').replace(/^hustota plynu$/, 'hustotu plynu');
  const items=goals.map(accusative);
  const q=goals.length===1?(asks[goal]??('Urči '+items[0]+'.')):'Urči '+items.slice(0,-1).join(', ')+' a '+items.at(-1)+'.';
