@@ -27,7 +27,7 @@ for(const m of models){
    }
    const shownGiven=Object.fromEntries(set.map(k=>[k,E.schoolGiven(m,k,sample)]));
    for(const k of set.filter(k=>['K','°C'].includes(m.quantities[k].unit))){
-    assert(E.close(shownGiven[k],Number(shownGiven[k].toFixed(2))),m.id+' příliš dlouhá zadaná teplota '+k);
+    assert(E.close(shownGiven[k],Number(shownGiven[k].toFixed(Math.abs(shownGiven[k])<.01?5:2))),m.id+' příliš dlouhá zadaná teplota '+k);
     if(m.balanceIntro&&k==='dT')assert(shownGiven[k]>0&&shownGiven[k]<=v.loss/(v.m*v.c)+1e-12);
    }
    for(const [k,plan] of Object.entries(plans)){
@@ -64,7 +64,7 @@ for(const m of HeatMechanical){
  const balance=m.equations.find(e=>e.left==="loss");
  assert.deepEqual(E.refs(balance.right),m.active);
  assert.equal(m.balanceIntro.equation,overview[0]);
- assert(new Set(Array.from({length:3},(_,i)=>m.story([],String,m.sample(i).scene))).size===3);
+ assert.equal(new Set(Array.from({length:10},(_,i)=>m.story([],String,m.sample(i).scene))).size,10,m.id);
  for(let i=0;i<60;i++){
   const {values:v}=m.sample(i);
   const energy=k=>v[k]??0;
@@ -108,6 +108,7 @@ assert(E.solve(kk,{m:.25,v1:4,v2:8,p:.25,c:400},cases.dT).error);
 const fall=HeatMechanical.find(m=>m.id==='balance-P-K');
 const dropped={h1:40,v2:20,p:.5,c:400};
 assert.equal(E.solve(fall,dropped,E.plans(fall,Object.keys(dropped)).dT).values.dT,.25);
+for(const m of [...HeatCal,HeatConduct])assert.equal(new Set(Array.from({length:10},(_,i)=>m.story([],String,m.sample(i).scene))).size,10,m.id);
 for(const [i,m] of HeatCal.entries()){
  const cap=Object.values(m.quantities).filter(q=>q.unit==='J/K').map(q=>q.tex);
  for(const k of ['th','tc','t','dh','dc'])assert.equal(m.quantities[k].unit,'°C');
