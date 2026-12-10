@@ -72,7 +72,7 @@ const contexts=[
   ["Gumový terč klouže po vodorovné dráze a na hrubé podložce se zastaví.",1600,0.3],
   ["Sáňky na rovném dojezdu za kopcem vjedou do měkkého sněhu a zastaví.",1500,5],
   ["Tréninkový kotouč při hodu sklouzne po umělém povrchu a zastaví.",900,1.5],
-  ["Plastová přepravka se sveze po rovné podlaze a třením se zastaví.",1750,4,[6,0,0,0]]
+  ["Plastová přepravka klouže po podlaze. Po chvíli se třením zastaví.",1750,4,[6,0,0,0]]
  ],
  [
   ["Na rovné dráze zabrzdí zásobovací vozík, ale nezastaví.",500,55,[6,2,0,0]],
@@ -185,7 +185,7 @@ const heat='Q=m\\cdot c\\cdot \\Delta t';
 const bodyShare='Q=p_{\\mathrm{t}}\\cdot Q_{\\mathrm{vzniklé}}';
 const shut={K1:'Na začátku je těleso v klidu.',K2:'Na konci je těleso v klidu.',P1:'Počáteční bod je na nulové hladině.',P2:'Koncový bod je na nulové hladině.'};
 const raw={
- v1:x=>'Na začátku je jeho rychlost '+x+'.', v2:x=>'Na konci sledovaného úseku má rychlost '+x+'.',
+ v1:x=>'Na začátku se pohybuje rychlostí '+x+'.', v2:x=>'Na konci sledovaného úseku má rychlost '+x+'.',
  h1:x=>'Počáteční výška nad nulovou hladinou je '+x+'.',h2:x=>'Koncová výška nad nulovou hladinou je '+x+'.',
  K1:x=>'Na začátku má kinetickou energii '+x+'.',K2:x=>'Na konci má kinetickou energii '+x+'.',
  P1:x=>'Na začátku má vůči nulové hladině potenciální energii '+x+'.',P2:x=>'Na konci má vůči nulové hladině potenciální energii '+x+'.',

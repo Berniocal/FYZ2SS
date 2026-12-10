@@ -32,7 +32,7 @@ const presets=[
  {intro:'Teplo z vyhřívané desky prochází korkovou podložkou položenou na stole.',rows:[[.05,.2,180,12,.01],[.05,.3,240,15,.015],[.04,.15,300,10,.012]]},
  {intro:'Na pracovní desce leží plochý kus gumy. Zespodu ho ohřívá topná deska, shora ho chladíme.',rows:[[.15,.12,240,8,.012],[.18,.2,120,10,.01],[.15,.1,300,12,.015]]},
  {intro:'Dvě části pece odděluje šamotová deska. Jedna část je teplejší než druhá.',rows:[[1,.4,300,50,.05],[1.2,.5,240,60,.06],[1,.3,420,40,.07]]},
- {intro:'Mrazicí skříň má plochou stěnu z tvrzené izolační pěny. Počítejte jen s vrstvou pěny.',rows:[[.025,1.2,600,30,.06],[.025,1,900,36,.075],[.028,.8,600,32,.08]]}
+ {intro:'Ve stěně mrazicí skříně je vrstva tvrzené izolační pěny.',rows:[[.025,1.2,600,30,.06],[.025,1,900,36,.075],[.028,.8,600,32,.08]]}
 ];
 function sample(i=0){
  const n=Math.max(0,Math.trunc(Number(i)||0));
@@ -45,7 +45,7 @@ function story(known,show,scene){
  const p=presets[Number(scene)]??presets[0];
  const has=k=>known.includes(k);
  const parts=[p.intro];
- if(has('S')&&has('d'))parts.push('Počítejte s plochou '+show('S')+' a tloušťkou '+show('d')+'.');
+ if(has('S')&&has('d'))parts.push('Počítejte s plochou '+show('S')+' a tloušťkou vrstvy '+show('d')+'.');
  else if(has('S'))parts.push('Sledujeme část o ploše '+show('S')+'.');
  else if(has('d'))parts.push('Vrstva je silná '+show('d')+'.');
  if(has('lambda'))parts.push('Součinitel tepelné vodivosti materiálu je '+show('lambda')+'.');
