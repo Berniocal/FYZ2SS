@@ -22,7 +22,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 </style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
-<script defer src="./engine.js?v=4"></script><script defer src="./mechanical.js?v=6"></script><script defer src="./calorimetry.js?v=3"></script><script defer src="./conduction.js?v=1"></script><script defer src="./app.js?v=7"></script>
+<script defer src="./engine.js?v=4"></script><script defer src="./mechanical.js?v=7"></script><script defer src="./calorimetry.js?v=3"></script><script defer src="./conduction.js?v=1"></script><script defer src="./app.js?v=8"></script>
 </head><body>
 <header><a href="../../#generatory">← Fyzika 2 SŠ</a>
 <h1>Generátor příkladů: Vnitřní energie a teplo</h1><p>Molekulová fyzika a termika · 2. ročník SŠ</p></header>
@@ -33,9 +33,9 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
  <button data-tab="cond" type="button" aria-pressed="false">Tepelná vodivost</button>
 </nav>
 <div class="layout"><aside class="panel" aria-labelledby="setting-title">
-<div id="family-wrap"><label for="family">Typ úlohy</label><select id="family"></select><p id="current-family" class="muted small" aria-live="polite"></p></div>
 <p id="share-wrap"><label class="auto-option"><input id="shares" type="checkbox"> Počítat s podílem pro těleso a okolí</label></p>
 <p id="vessel-wrap" hidden><label class="auto-option"><input id="vessel" type="checkbox"> Započítat kalorimetr</label></p>
+<div id="family-wrap"><label for="family">Typ úlohy</label><select id="family"></select><p id="current-family" class="muted small" aria-live="polite"></p></div>
 <h2 id="setting-title">Známé veličiny</h2>
 <div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label></div>
 <fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>

@@ -48,10 +48,15 @@ assert.equal(E.rounded(8,true),8);
 assert.equal(HeatMechanical.length,12);
 assert.equal(new Set(HeatMechanical.map(m=>m.title)).size,12);
 const overview=globalThis.HeatMechanicalOverview.map(entry=>entry[1]);
+assert.deepEqual(HeatMechanicalOverviewWithoutShares,HeatMechanicalOverview.slice(0,5));
+assert(HeatMechanicalOverview[2][0].includes('Potenciální'));
+assert(overview[5].includes('p_{'));
+assert(overview[6].includes('v_2'));
+assert(!overview.some(x=>x.startsWith('Q=Q_')||x.endsWith('=1')));
 assert.equal(overview[1],'E_k=\\frac{1}{2}\\cdot m\\cdot v^{2}');
 assert.equal(overview[2],'E_p=m\\cdot g\\cdot h');
-assert(overview[0].includes('E_{k1}+E_{p1}-\\left(E_{k2}+E_{p2}\\right)'));
-assert.match(overview.at(-1),/v_1.*h_1.*-\\left\(.*v_2.*h_2/);
+assert(overview[0].includes('E_{p1}+E_{k1}-\\left(E_{k2}+E_{p2}\\right)'));
+assert.match(overview[3],/h_1.*v_1.*-\\left\(.*v_2.*h_2/);
 
 for(const m of HeatMechanical){
  const a=m.sample(0);
@@ -111,7 +116,7 @@ for(const m of HeatMechanicalWithoutShares){
  assert(m.equations.every(e=>!['p','po'].some(k=>E.refs(e.left).includes(k)||E.refs(e.right).includes(k))));
  for(let i=0;i<60;i++){
   const v=m.sample(i).values;
-  assert.equal(v.Q,v.loss);
+  assert(!('Q' in v));
   assert(!('p' in v)&&!('po' in v));
   assert(E.close(v.dT,v.loss/(v.m*v.c)));
   for(const [j,set] of m.sets.entries()){

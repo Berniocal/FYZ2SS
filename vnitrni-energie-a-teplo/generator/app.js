@@ -84,7 +84,7 @@ function equations(){
   return chip(e.title,E.tex(math.left,symbol)+'='+E.tex(math.right,symbol));
  });
  insert($('formula-list'),list.join(''));
- const theory=tab==='cond'?'Ustálené vedení homogenní vrstvou. τ je čas, ΔT je rozdíl teplot povrchů.':tab==='cal'?'Teplo přechází z teplejšího tělesa na chladnější. Změna o 1 K odpovídá změně o 1 °C.':'Celkový úbytek mechanické energie a teplo připadající jen na těleso jsou stejné, jen když se tělesu předá celý úbytek. Změna o 1 K odpovídá změně o 1 °C.';
+ const theory=tab==='cond'?'Ustálené vedení homogenní vrstvou. τ je čas, ΔT je rozdíl teplot povrchů.':tab==='cal'?'Teplo přechází z teplejšího tělesa na chladnější. Změna o 1 K odpovídá změně o 1 °C.':(shares?'Vzniklé teplo se rozdělí mezi těleso a okolí.':'V tomto modelu celý úbytek mechanické energie ohřívá těleso.')+' Změna o 1 K odpovídá změně o 1 °C.';
  insert($('model-note'),'<p class="note">'+esc(theory)+(constants?' Počítejte s '+constants+'.':'')+'</p>');
 }
 function question(targets){
@@ -181,8 +181,8 @@ function solution(){
   return out;
  }).join('');
  const intro=m.balanceIntro;
- const usesBalance=m.balanceIntro&&wants.some(k=>inverse[k].path.some(step=>step.e.left==='loss'||step.e.balance));
- const preface=usesBalance?'<div class="step"><strong>Obecná bilance mechanické energie</strong>'+eq(intro.equation)+(intro.zeroFormula?note(esc(intro.reason))+eq(intro.zeroFormula):'')+'</div>':'';
+ const usesBalance=m.balanceIntro&&wants.some(k=>inverse[k].path.some(step=>step.e.right===intro.energyTerms||step.e.balance));
+ const preface=usesBalance?'<div class="step"><strong>Obecná bilance mechanické energie</strong>'+eq(intro.equation)+note('Roznásobíme minus před závorkou.')+eq(intro.distributed)+(intro.zeroFormula?note(esc(intro.reason))+eq(intro.zeroFormula):'')+'</div>':'';
  insert($('solution-content'),preface+html+'<p class="note">Při výpočtu používáme plnou přesnost. Rovnítko s tečkou označuje zaokrouhlení.</p>');
 }
 function draw(){
