@@ -74,10 +74,10 @@ const raw={
  po:x=>'Na ohřev okolí připadne '+x+' z úbytku mechanické energie.',
  Q:x=>'Na ohřev tělesa připadne '+x+' tepla.',dT:x=>'Teplota tělesa stoupne o '+x+'.',g:x=>'Počítejte s tíhovým zrychlením '+x+'.'
 };
-function create([start,end,rows,stories],typeIndex){
+function create([start,end,rows,stories],typeIndex,shares){
  const a=strengths[start].map(k=>k+'1'),b=strengths[end].map(k=>k+'2'),active=[...a,...b],zeros=terms.filter(k=>!active.includes(k)),hasP=active.some(k=>k.startsWith('P'));
  const keys=active.map(k=>inputs[k]);
- const quantities=Object.fromEntries(['m',...keys,...active,...(hasP?['g']:[]),'loss','p','po','Q','c','dT'].map(k=>[k,base[k]]));
+ const quantities=Object.fromEntries(['m',...keys,...active,...(hasP?['g']:[]),'loss',...(shares?['p','po']:[]),'Q','c','dT'].map(k=>[k,base[k]]));
  const title=a.map(k=>plain[k]).join(' + ')+(b.length?' − '+(b.length>1?'('+b.map(k=>plain[k]).join(' + ')+')':plain[b[0]]):' − 0');
  const termEquations=active.map(k=>eq(base[k].name,k,termExpression(k)));
  // First expand only the energy terms present in the two states, then factor out the same mass.
@@ -85,34 +85,40 @@ function create([start,end,rows,stories],typeIndex){
  const perMass=minus(a.map(perTerm),b.map(perTerm));
  const expanded=minus(a.map(termExpression),b.map(termExpression));
  const thermal=['*','m','c','dT'];
- const result=['*',['/','p','c'],perMass];
- const temperature=eq('Změna teploty bez znalosti hmotnosti','dT',result,{cost:active.length+3,display:false,balance:true,steps:[
-   {note:'Teplo připadající na těleso dosadíme do vztahu pro jeho ohřev.',left:thermal,right:['*','p','loss']},
-   {note:'Za úbytek mechanické energie dosadíme jen nenulové členy obou stavů.',left:thermal,right:['*','p',minus(a,b)]},
-   {note:'Dosadíme vztahy pro kinetickou a polohovou energii podle toho, které členy v bilanci zůstaly.',left:thermal,right:['*','p',expanded]},
-   {note:'Ze všech členů na pravé straně vytkneme stejnou hmotnost tělesa.',left:thermal,right:['*','p','m',perMass]},
-   {note:'Obě strany vydělíme hmotností tělesa. Hmotnost se vykrátí, takže ji k výpočtu změny teploty nepotřebujeme.',left:['*','c','dT'],right:['*','p',perMass]},
+ const partition=x=>shares?['*','p',x]:x;
+ const result=shares?['*',['/','p','c'],perMass]:['/',perMass,'c'];
+ const temperature=eq('Změna teploty bez znalosti hmotnosti','dT',result,{cost:active.length+(shares?3:2),display:false,balance:true,steps:[
+   {note:'Teplo připadající na těleso dosadíme do vztahu pro jeho ohřev.',left:thermal,right:partition('loss')},
+   {note:'Za úbytek mechanické energie dosadíme jen nenulové členy obou stavů.',left:thermal,right:partition(minus(a,b))},
+   {note:'Dosadíme vztahy pro kinetickou a polohovou energii podle toho, které členy v bilanci zůstaly.',left:thermal,right:partition(expanded)},
+   {note:'Ze všech členů na pravé straně vytkneme stejnou hmotnost tělesa.',left:thermal,right:partition(['*','m',perMass])},
+   {note:'Obě strany vydělíme hmotností tělesa. Hmotnost se vykrátí, takže ji k výpočtu změny teploty nepotřebujeme.',left:['*','c','dT'],right:partition(perMass)},
    {note:'Obě strany vydělíme měrnou tepelnou kapacitou tělesa.',left:'dT',right:result}
  ]});
  const equations=[temperature,...termEquations,eq('Bilance pro tuto úlohu','loss',minus(a,b)),
-  eq('Podíly pro těleso a okolí dají dohromady jeden celek',['+','p','po'],1),
-  eq('Část vzniklého tepla připadá na těleso','Q',['*','p','loss']),
+  ...(shares?[eq('Podíly pro těleso a okolí dají dohromady jeden celek',['+','p','po'],1)]:[]),
+  eq(shares?'Část vzniklého tepla připadá na těleso':'Všechen úbytek mechanické energie připadá na těleso','Q',partition('loss')),
   eq('Energie přijatá tělesem při ohřevu','Q',['*','m','c','dT'])];
  return {
-  id:'balance-'+start+'-'+end,title,quantities,equations,active,zeros, hiddenQuantities:['m'],
+  id:'balance-'+start+'-'+end,title,quantities,equations,shares,active,zeros, hiddenQuantities:['m'],
   balanceIntro:{equation:overview[0][1],
    zeroFormula:zeros.map(k=>base[k].tex+'=0').join(',\\quad '),
    reason:[...new Set(zeros.map(k=>!hasP&&k[0]==='P'?'Celý sledovaný pohyb je v nulové hladině.':shut[k]))].join(' ')},
   ...(hasP?{constants:{g:10}}:{}),
-  sets:[[...keys,'p','c'],active,[...keys,'po','c'],[...active,'p'],['loss','po'],[...keys,'c','dT']],
-  targets:['dT','loss','dT','Q','Q','p'],
+  sets:shares?[[...keys,'p','c'],active,[...keys,'po','c'],[...active,'p'],['loss','po'],[...keys,'c','dT']]:[[...keys,'c'],active,[...keys,'dT'],[...active.slice(0,-1),'Q']],
+  targets:shares?['dT','loss','dT','Q','Q','p']:['dT','loss','c',active.at(-1)],
   sample(i){
    const [vv1,v2,h0,h2]=rows[i%rows.length];
    const v1=start==='P'?0:vv1,h1=start==='K'?0:h0;
    const j=i%8,m=[.25,.4,.75,1.2,.35,.5,1.25,1.6][j],c=[400,450,400,500,450,400,500,400][j];
    const v={m,g:10,v1,v2,h1,h2,K1:m*v1*v1/2,K2:m*v2*v2/2,P1:m*10*h1,P2:m*10*h2,c};
-   const loss=v.K1+v.P1-v.K2-v.P2,p=[1,.5,.75,.4,.8,.625,.25,.6][(i+typeIndex)%8],Q=loss*p;
-   Object.assign(v,{loss,p,po:1-p,Q,dT:Q/(m*c)});
+   const loss=v.K1+v.P1-v.K2-v.P2;
+   let Q=loss;
+   if(shares){
+    const p=[1,.5,.75,.4,.8,.625,.25,.6][(i+typeIndex)%8];
+    Object.assign(v,{p,po:1-p});Q*=p;
+   }
+   Object.assign(v,{loss,Q,dT:Q/(m*c)});
    return {scene:i%stories.length,values:Object.fromEntries(Object.keys(quantities).map(k=>[k,v[k]]))};
   },
   story(known,show,i){
@@ -122,8 +128,9 @@ function create([start,end,rows,stories],typeIndex){
    if(air)parts.push('Během letu na těleso působí odpor vzduchu.');
    if(start==='K'&&end==='K'||start==='K'&&end==='0')parts.push('Za nulovou hladinu polohové energie zvolíme úroveň vodorovné dráhy.');
    for(const k of Object.keys(raw))if(known.includes(k))parts.push(raw[k](show(k)));
-   if(air&&known.includes('p')&&show('p')==='100 %')parts.push('Ve skutečnosti se ohřívá i okolní vzduch.');
-   if(!known.includes('p')&&(known.includes('po')||known.includes('c')||known.includes('dT')||known.includes('Q')))parts.push('Úbytek mechanické energie se v tomto modelu rozdělí mezi těleso a okolí.');
+   if(!shares)parts.push('Pro výpočet předpokládejte, že celý úbytek mechanické energie ohřeje těleso.');
+   if(shares&&air&&known.includes('p')&&show('p')==='100 %')parts.push('Ve skutečnosti se ohřívá i okolní vzduch.');
+   if(shares&&!known.includes('p')&&(known.includes('po')||known.includes('c')||known.includes('dT')||known.includes('Q')))parts.push('Úbytek mechanické energie se v tomto modelu rozdělí mezi těleso a okolí.');
    return parts.join(' ');
   },
   validate(v){
@@ -142,7 +149,8 @@ function create([start,end,rows,stories],typeIndex){
   }
  };
 }
-root.HeatMechanical=school.map(create);
+root.HeatMechanical=school.map((x,i)=>create(x,i,true));
+root.HeatMechanicalWithoutShares=school.map((x,i)=>create(x,i,false));
 const tex=k=>root.HeatEngine.tex(k,key=>base[key].tex);
 const initial=tex(add(terms.slice(0,2).map(termExpression)));
 const final=tex(add(terms.slice(2).map(termExpression)));
@@ -150,4 +158,7 @@ root.HeatMechanicalOverview=[...overview,
  ['Bilance po dosazení obou vzorců',
   '\\begin{gathered}Q_{\\mathrm{vzniklé}}='+initial+'\\\\-\\left('+final+'\\right)\\end{gathered}',true]
 ];
+root.HeatMechanicalOverviewWithoutShares=root.HeatMechanicalOverview
+ .filter((_,i)=>i!==5)
+ .map((row,i)=>i===3?[row[0],'Q=Q_{\\mathrm{vzniklé}}']:row);
 })(globalThis);

@@ -2,18 +2,27 @@
 (function(){
 'use strict';
 const E=window.HeatEngine,$=id=>document.getElementById(id);
-const mechanical=window.HeatMechanical,cal=window.HeatCal,cond=window.HeatConduct;
+const mechanical=window.HeatMechanical,withoutShares=window.HeatMechanicalWithoutShares,cal=window.HeatCal,cond=window.HeatConduct;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const inline=s=>'\\('+esc(s)+'\\)', eq=s=>'<div class="equation">\\['+esc(s)+'\\]</div>';
 const note=s=>'<p>'+s+'</p>';
 const cap=s=>s[0].toLocaleUpperCase('cs-CZ')+s.slice(1);
 const parse=s=>{const t=String(s).trim().replace(/\s/gu,'').replace('−','-').replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t)?Number(t):NaN;};
 const niceList=a=>a.length===1?a[0]:a.slice(0,-1).join(', ')+' a '+a.at(-1);
-const S=new Map();let tab='energy',family='mix',calVessel=false,m=mechanical[0],solStyle='steps',mixIndex=0,rt=null;
+const S=new Map(),unitCycle={energy:0,cal:0,cond:0};let tab='energy',family='mix',calVessel=false,shares=false,m=withoutShares[0],solStyle='steps',mixIndex=0,rt=null;
+const energyModel=()=>{const options=shares?mechanical:withoutShares;return family==='mix'?options[mixIndex]:options.find(x=>x.id===family);};
 const subs=['#energie','#kalorimetrie','#vodivost'],tabs=['energy','cal','cond'];
 const meta=k=>m.quantities[k], symbol=k=>meta(k).tex, caption=k=>inline(symbol(k))+' <span class="pick-name">'+esc(meta(k).name)+'</span>';
-const displayUnit=k=>meta(k).storyUnit==='%'?'%':meta(k).unit;
-const resultUnit=k=>meta(k).answerUnit??displayUnit(k);
+function displayUnit(k){
+ const {unit,storyUnit}=meta(k);
+ if(storyUnit==='%')return '%';
+ if(get(m).unitIndex%2===1){
+  if(unit==='m/s')return 'km/h';
+  if(unit==='J/(kg·K)')return 'kJ/(kg·K)';
+ }
+ return unit;
+}
+const resultUnit=k=>meta(k).answerUnit??meta(k).unit;
 const toUnit=(x,u)=>x/E.scale(u), fromUnit=(x,u)=>x*E.scale(u);
 const show=(x,u,t=false)=>E.f(x,t)+(u?(t?'\\;'+E.utex(u):' '+u):'');
 const signed=(a,b)=>E.close(a,b)?'=':'\\doteq ';
@@ -25,16 +34,18 @@ function math(el){
 function insert(el,text){
  window.MathJax?.typesetClear?.([el]);el.innerHTML=text;math(el);
 }
+const modelKey=model=>model.id+(model.shares===false?':bez-podilu':'');
 function get(m){
- if(!S.has(m.id))S.set(m.id,{auto:true,known:[...m.sets[0]],sampleIndex:0,setIndex:0,sample:m.sample(0),overrides:{}});
- return S.get(m.id);
+ const k=modelKey(m);
+ if(!S.has(k))S.set(k,{auto:true,known:[...m.sets[0]],sampleIndex:0,setIndex:0,unitIndex:unitCycle[tab],sample:m.sample(0),overrides:{}});
+ return S.get(k);
 }
 function knownNow(){
  const s=get(m);return Object.fromEntries(s.known.map(k=>[k,k in s.overrides?fromUnit(parse(s.overrides[k]),displayUnit(k)):s.sample.values[k]]));
 }
 function fresh(initial=false){
  const s=get(m);
- if(!initial){s.sampleIndex++;s.sample=m.sample(s.sampleIndex);s.overrides={};if(s.auto){s.setIndex=(s.setIndex+1+Math.floor(Math.random()*Math.max(1,m.sets.length-1)))%m.sets.length;s.known=[...m.sets[s.setIndex]];}}
+ if(!initial){s.sampleIndex++;s.unitIndex=unitCycle[tab];s.sample=m.sample(s.sampleIndex);s.overrides={};if(s.auto){s.setIndex=(s.setIndex+1+Math.floor(Math.random()*Math.max(1,m.sets.length-1)))%m.sets.length;s.known=[...m.sets[s.setIndex]];}}
  if(!initial){$('solution').open=false;$('answer-details').open=false;}
  draw();
 }
@@ -68,7 +79,7 @@ function fields(){
 function equations(){
  const constants=Object.entries(m.constants??{}).map(([k,v])=>inline(symbol(k)+'='+show(v,meta(k).unit,true))).join(', ');
  const chip=(title,formula,wide=false)=>'<div class="formula-chip'+(wide?' formula-wide':'')+'"><strong>'+esc(title)+'</strong>'+eq(formula)+'</div>';
- const list=m.balanceIntro?window.HeatMechanicalOverview.map(args=>chip(...args)):m.equations.filter(e=>e.display!==false).map(e=>{
+ const list=m.balanceIntro?(m.shares?window.HeatMechanicalOverview:window.HeatMechanicalOverviewWithoutShares).map(args=>chip(...args)):m.equations.filter(e=>e.display!==false).map(e=>{
   const first=e.steps?.[0],math=first?first:{left:e.left,right:e.right};
   return chip(e.title,E.tex(math.left,symbol)+'='+E.tex(math.right,symbol));
  });
@@ -128,7 +139,7 @@ function conversions(used,given,seen){
   if(!(k in given)||seen.has(k)||displayUnit(k)===meta(k).unit)continue;
   const u=displayUnit(k),v=given[k];seen.add(k);
   html+=note('Pro dosazení zapíšeme '+inline(symbol(k))+' v základním tvaru.')+
-   eq(symbol(k)+'='+show(toUnit(v,u),u,true)+'='+show(toUnit(v,u),'',true)+'\\cdot '+show(E.scale(u),meta(k).unit,true)+'='+show(v,meta(k).unit,true));
+   eq(symbol(k)+'='+show(toUnit(v,u),u,true)+'='+(u==='km/h'?'\\frac{'+show(toUnit(v,u),'',true)+'}{3{,}6}\\;'+E.utex(meta(k).unit):show(toUnit(v,u),'',true)+'\\cdot '+show(E.scale(u),meta(k).unit,true))+'='+show(v,meta(k).unit,true));
  }
  return html;
 }
@@ -177,25 +188,27 @@ function solution(){
 function draw(){
  const inverse=picks();fields();equations();problem(inverse);
  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tab===tab)));
- $('family-wrap').hidden=tab!=='energy';$('vessel-wrap').hidden=tab!=='cal';$('vessel').checked=calVessel;$('family').value=family;
+ $('family-wrap').hidden=tab!=='energy';$('share-wrap').hidden=tab!=='energy';$('shares').checked=shares;$('vessel-wrap').hidden=tab!=='cal';$('vessel').checked=calVessel;$('family').value=family;
  $('current-family').textContent=tab==='energy'&&family==='mix'?'Právě teď: '+m.title:'';
 }
 function switchTab(next,hash=true){
  if(!tabs.includes(next))next='energy';
  tab=next;
- m=tab==='energy'?(family==='mix'?mechanical[mixIndex]:mechanical.find(x=>x.id===family)):tab==='cal'?cal[Number(calVessel)]:cond;
+ m=tab==='energy'?energyModel():tab==='cal'?cal[Number(calVessel)]:cond;
  $('solution').open=false;$('answer-details').open=false;
  if(hash){const h=subs[tabs.indexOf(next)];history.replaceState(null,'',h);}
  fresh(true);
 }
 $('family').innerHTML='<option value="mix">Střídat typy úloh</option>'+mechanical.map(a=>'<option value="'+a.id+'">'+esc(a.title)+'</option>').join('');
 $('family').onchange=e=>{family=e.target.value;switchTab('energy',false);};
+$('shares').onchange=e=>{shares=e.target.checked;switchTab('energy',false);};
 $('vessel').onchange=e=>{calVessel=e.target.checked;switchTab('cal',false);};
 $('generate').onclick=()=>{
+ unitCycle[tab]++;
  if(tab==='energy'&&family==='mix'){
-  mixIndex=(mixIndex+1)%mechanical.length;m=mechanical[mixIndex];
+  mixIndex=(mixIndex+1)%mechanical.length;m=energyModel();
   $('solution').open=false;$('answer-details').open=false;
-  if(!S.has(m.id))fresh(true);else fresh(false);
+  if(!S.has(modelKey(m)))fresh(true);else fresh(false);
  }else fresh(false);
 };
 $('auto').onchange=e=>{const s=get(m);s.auto=e.target.checked;if(s.auto){s.known=[...m.sets[s.setIndex]];s.overrides={};}draw();};

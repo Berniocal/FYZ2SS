@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const path='../vnitrni-energie-a-teplo/generator/';
 for(const f of ['engine','mechanical','calorimetry','conduction'])require(path+f+'.js');
-const E=globalThis.HeatEngine, models=[...HeatMechanical,...HeatCal,HeatConduct];
+const E=globalThis.HeatEngine, models=[...HeatMechanical,...HeatMechanicalWithoutShares,...HeatCal,HeatConduct];
 let tested=0;
 for(const m of models){
  for(let i=0;i<60;i++){
@@ -94,4 +94,24 @@ for(const [i,m] of HeatCal.entries()){
  assert.equal(latex(law.left),'m_1\\cdot c_1\\cdot \\left(t_1 - t\\right)');
  assert.equal(latex(law.right),'m_2\\cdot c_2\\cdot \\left(t - t_2\\right)'+(i?' + C_k\\cdot \\left(t - t_2\\right)':''));
 }
+for(const m of HeatMechanicalWithoutShares){
+ assert.equal(m.shares,false);
+ assert(!('p' in m.quantities)&&!('po' in m.quantities));
+ assert(m.equations.every(e=>!['p','po'].some(k=>E.refs(e.left).includes(k)||E.refs(e.right).includes(k))));
+ for(let i=0;i<60;i++){
+  const v=m.sample(i).values;
+  assert.equal(v.Q,v.loss);
+  assert(!('p' in v)&&!('po' in v));
+  assert(E.close(v.dT,v.loss/(v.m*v.c)));
+  for(const [j,set] of m.sets.entries()){
+   assert(E.plans(m,set)[m.targets[j]]);
+   assert(!set.includes('m')&&!set.includes('p')&&!set.includes('po'));
+   assert(!m.story(set,k=>'<'+k+'>',0).includes('podíl'));
+  }
+ }
+}
+assert.equal(HeatMechanicalWithoutShares.length,HeatMechanical.length);
+assert.equal(E.scale('km/h')*72,20);
+assert.equal(E.scale('kJ/(kg·K)')*.45,450);
+assert(HeatMechanicalOverviewWithoutShares.every(([label,form])=>!label.includes('Podíl')&&!form.includes('p_{')));
 console.log(tested+' dopočtů, zpětných dosazení a odvození ověřeno.');
