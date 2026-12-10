@@ -95,6 +95,12 @@ for(const m of HeatMechanical){
   assert.equal(E.tex(E.flat(e.right),k=>m.quantities[k].tex),tex);
  }
 }
+const sceneCap=(model,scene)=>HeatMechanicalWithoutShares[model].sample(scene).values.c;
+assert.equal(sceneCap(0,0),1600); // rubber hockey puck
+assert.equal(sceneCap(2,1),850); // clay tile
+assert.equal(sceneCap(2,2),460); // steel padlock
+assert.equal(sceneCap(3,1),2100); // ice
+assert.equal(sceneCap(6,2),1800); // tennis ball
 const kk=HeatMechanical.find(m=>m.id==='balance-K-K');
 const keys=['m','v1','v2','p','c'],cases=E.plans(kk,keys);
 assert.equal(cases.dT.cost,5);
