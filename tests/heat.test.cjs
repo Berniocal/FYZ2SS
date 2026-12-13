@@ -116,7 +116,33 @@ for(const [i,m] of HeatCal.entries()){
  const law=m.equations[0],latex=x=>E.tex(x,k=>m.quantities[k].tex);
  assert.equal(latex(law.left),'m_1\\cdot c_1\\cdot \\left(t_1 - t\\right)');
  assert.equal(latex(law.right),'m_2\\cdot c_2\\cdot \\left(t - t_2\\right)'+(i?' + C_k\\cdot \\left(t - t_2\\right)':''));
+ const coldSubjects=['Voda','Voda','Rostlinný olej','Olej','Voda','Olej','Chladnější voda','Voda','Chladnější olej','Voda'];
+ const place=i?'v kalorimetru':'v nádobě';
+ for(const [scene,subject] of coldSubjects.entries()){
+  for(let mask=0;mask<16;mask++){
+   const known=['mh','th','mc','tc'].filter((_,bit)=>mask&(1<<bit));
+   if(i)known.push('Ck');
+   const show=k=>'<'+k+'>',story=m.story(known,show,scene);
+   const coldInputs=[];
+   if(known.includes('mc'))coldInputs.push('hmotnost <mc>');
+   if(known.includes('tc'))coldInputs.push('počáteční teplotu <tc>');
+   if(coldInputs.length)assert(story.includes(subject+' '+place+' má '+coldInputs.join(' a ')+'.'),story);
+   assert.equal(story.split('<mc>').length-1,Number(known.includes('mc')),story);
+   assert.equal(story.split('<mh>').length-1,Number(known.includes('mh')),story);
+   if(i)assert(story.includes('Kalorimetr má tepelnou kapacitu <Ck>'),story);
+   else assert(!story.includes('kapacitu kalorimetru')&&!story.includes('<Ck>'),story);
+   if(scene===6&&known.includes('mh'))assert(story.includes('Z konvice přilijeme teplou vodu o hmotnosti <mh>'),story);
+   if(scene===8&&known.includes('mh'))assert(story.includes('Z odměrky přelijeme teplý rostlinný olej o hmotnosti <mh>'),story);
+  }
+ }
+ const example=m.story(['mc'],()=> '0,19 kg',0);
+ assert(example.includes('Voda '+place+' má hmotnost 0,19 kg.'),example);
+ assert(!example.includes('tepelnou kapacitu 0,19 kg'),example);
 }
+for(const m of HeatMechanical)for(let scene=0;scene<10;scene++){
+ assert(!/(první|druhý) údaj/i.test(m.story([],String,scene)),m.id+' '+scene);
+}
+assert(HeatConduct.story(['S','d','tau','dT'],k=>'<'+k+'>',0).includes('Teploty obou povrchů vrstvy se po dobu <tau> liší o <dT>.'));
 for(const m of HeatMechanicalWithoutShares){
  assert.equal(m.shares,false);
  assert(!('p' in m.quantities)&&!('po' in m.quantities));
