@@ -30,13 +30,13 @@ const variants=[
  {subject:'ocelový váleček',object:'zahřátý ocelový váleček',genitive:'ocelového válečku',liquid:'voda',liqGen:'vody',topic:'Ponoříme',mh:.28,ch:450,mc:.12,cc:4200,Ck:126},
  {subject:'hliníkový hranol',object:'horký hliníkový hranol',genitive:'hliníkového hranolu',liquid:'voda',liqGen:'vody',topic:'Po vyjmutí z lázně vložíme',mh:.20,ch:900,mc:.15,cc:4200,Ck:90},
  {subject:'měděný váleček',object:'nahřátý měděný váleček',genitive:'měděného válečku',liquid:'rostlinný olej',liqGen:'rostlinného oleje',topic:'Vložíme',mh:.40,ch:390,mc:.234,cc:2000,Ck:78},
- {subject:'mosazné závaží',object:'nahřáté mosazné závaží',genitive:'mosazného závaží',liquid:'olej',liqGen:'oleje',topic:'Z vyhřáté lázně přeneseme',mh:.25,ch:380,mc:.190,cc:2000,Ck:95},
- {subject:'keramický vzorek',object:'teplý kus keramiky',genitive:'kusu keramiky',liquid:'voda',liqGen:'vody',topic:'Po vyjmutí z pece ponoříme',mh:.25,ch:840,mc:.15,cc:4200,Ck:105},
- {subject:'ocelová matice',object:'horkou ocelovou matici',genitive:'ocelové matice',liquid:'olej',liqGen:'oleje',topic:'Při zkoušce ochlazování ponoříme',mh:.30,ch:460,mc:.207,cc:2000,Ck:69},
- {object:'teplou vodu z konvice',genitive:'teplejší vody',liquid:'voda',liqGen:'chladnější vody',withLiquid:'chladnější vodou',topic:'Přilijeme',liquidHot:true,mh:.15,ch:4200,mc:.30,cc:4200,Ck:126},
- {subject:'skleněná kulička',object:'nahřátou skleněnou kuličku',genitive:'skleněné kuličky',liquid:'voda',liqGen:'vody',topic:'Kleštěmi vložíme',mh:.25,ch:840,mc:.10,cc:4200,Ck:105},
- {object:'teplý rostlinný olej z odměrky',genitive:'teplejšího oleje',liquid:'olej',liqGen:'chladnějšího oleje',withLiquid:'chladnějším olejem stejného druhu',topic:'Přelijeme',liquidHot:true,mh:.20,ch:2000,mc:.30,cc:2000,Ck:100},
- {subject:'hliníková objímka',object:'zahřátou hliníkovou objímku',genitive:'hliníkové objímky',liquid:'voda',liqGen:'vody',topic:'Ponoříme',mh:.28,ch:900,mc:.18,cc:4200,Ck:126}
+ {subject:'mosazné závaží',gender:'n',object:'nahřáté mosazné závaží',genitive:'mosazného závaží',liquid:'olej',liqGen:'oleje',topic:'Z vyhřáté lázně přeneseme',mh:.25,ch:380,mc:.190,cc:2000,Ck:95},
+ {subject:'kus keramiky',object:'teplý kus keramiky',genitive:'kusu keramiky',liquid:'voda',liqGen:'vody',topic:'Po vyjmutí z pece ponoříme',mh:.25,ch:840,mc:.15,cc:4200,Ck:105},
+ {subject:'ocelová matice',gender:'f',object:'horkou ocelovou matici',genitive:'ocelové matice',liquid:'olej',liqGen:'oleje',topic:'Při zkoušce ochlazování ponoříme',mh:.30,ch:460,mc:.207,cc:2000,Ck:69},
+ {subject:'teplejší voda',gender:'f',object:'teplou vodu',genitive:'teplejší vody',liquid:'chladnější voda',liqGen:'chladnější vody',withLiquid:'chladnější vodou',topic:'Z konvice přilijeme',mh:.15,ch:4200,mc:.30,cc:4200,Ck:126},
+ {subject:'skleněná kulička',gender:'f',object:'nahřátou skleněnou kuličku',genitive:'skleněné kuličky',liquid:'voda',liqGen:'vody',topic:'Kleštěmi vložíme',mh:.25,ch:840,mc:.10,cc:4200,Ck:105},
+ {subject:'teplejší olej',object:'teplý rostlinný olej',genitive:'teplejšího oleje',liquid:'chladnější olej',liqGen:'chladnějšího oleje',withLiquid:'chladnějším olejem stejného druhu',topic:'Z odměrky přelijeme',mh:.20,ch:2000,mc:.30,cc:2000,Ck:100},
+ {subject:'hliníková objímka',gender:'f',object:'zahřátou hliníkovou objímku',genitive:'hliníkové objímky',liquid:'voda',liqGen:'vody',topic:'Ponoříme',mh:.28,ch:900,mc:.18,cc:4200,Ck:126}
 ];
 const tcValues=[16,18,19.5,20,21,22.5,23,24];
 const riseValues=[5,6.5,8,9,9.5,10,11.5,12];
@@ -98,32 +98,40 @@ function create(vessel){
   if(vessel)Object.assign(values,{Ck:v.Ck,Ql:near(l*dc),Qk:near(v.Ck*dc)});
   return {values,scene};
  }
- const other={
-  dh:x=>'Teplejší těleso se ochladilo o '+x+'.',
-  dc:x=>'Kapalina se ohřála o '+x+'.',
-  heat:x=>'Teplejší těleso odevzdalo '+x+' tepla.',
-  Ql:x=>'Samotná kapalina přijala '+x+' tepla.',
-  Qk:x=>'Samotný kalorimetr přijal '+x+' tepla.'
- };
  function story(known,show,scene){
   const s=variants[scene]??variants[0],has=k=>known.includes(k),parts=[];
   const place=vessel?'kalorimetru':'dobře izolované nádoby';
+  const inPlace=vessel?'v kalorimetru':'v nádobě';
   const liquid=s.withLiquid??(s.liquid==='voda'?'vodou':s.liquid==='rostlinný olej'?'rostlinným olejem':'olejem');
+  const cap=word=>word[0].toLocaleUpperCase('cs-CZ')+word.slice(1);
+  const isWater=s.liquid.endsWith('voda');
+  const hotVerb=(neutral,feminine,masculine)=>s.gender==='f'?feminine:s.gender==='n'?neutral:masculine;
   const at=(m,t)=>has(m)&&has(t)?' o hmotnosti '+show(m)+' a teplotě '+show(t):
    has(m)?' o hmotnosti '+show(m):has(t)?' o teplotě '+show(t):'';
-  parts.push(s.topic+' '+s.object+at('mh','th')+' do '+place+' s '+liquid+at('mc','tc')+'.');
-  if(has('t'))parts.push('Po ustálení naměříme '+show('t')+'.');
+  parts.push(s.topic+' '+s.object+at('mh','th')+' do '+place+' s '+liquid+'.');
+  const coldData=[];
+  if(has('mc'))coldData.push('hmotnost '+show('mc'));
+  if(has('tc'))coldData.push('počáteční teplotu '+show('tc'));
+  if(coldData.length)parts.push(cap(s.liquid)+' '+inPlace+' má '+coldData.join(' a ')+'.');
+  if(has('t'))parts.push('Po ustálení je výsledná teplota '+show('t')+'.');
+  const other={
+   dh:x=>cap(s.subject)+' se '+hotVerb('ochladilo','ochladila','ochladil')+' o '+x+'.',
+   dc:x=>cap(s.liquid)+' se '+(isWater?'ohřála':'ohřál')+' o '+x+'.',
+   heat:x=>cap(s.subject)+' '+hotVerb('odevzdalo','odevzdala','odevzdal')+' '+x+' tepla.',
+   Ql:x=>cap(s.liquid)+' '+(isWater?'přijala':'přijal')+' '+x+' tepla.',
+   Qk:x=>'Samotný kalorimetr přijal '+x+' tepla.'
+  };
   for(const [key,line] of Object.entries(other))if(has(key))parts.push(line(show(key)));
   if(has('ch')&&has('cc')){
    parts.push('Měrná tepelná kapacita '+s.genitive+' je '+show('ch')+', u '+s.liqGen+' je to '+show('cc')+'.');
   }else if(has('ch'))parts.push('Měrná tepelná kapacita '+s.genitive+' je '+show('ch')+'.');
   else if(has('cc'))parts.push('Měrná tepelná kapacita '+s.liqGen+' je '+show('cc')+'.');
   if(vessel){
-   const cold=liquid.startsWith('chladnějš')?'chladnější kapalina':s.liquid;
+   const cold=s.liquid;
    parts.push(has('Ck')?'Kalorimetr má tepelnou kapacitu '+show('Ck')+' a na začátku stejnou teplotu jako '+cold+'.':
     'Kalorimetr má na začátku stejnou teplotu jako '+cold+'.');
    parts.push('Únik tepla do okolí zanedbejte.');
-  }else parts.push('Teplo přijaté nádobou i okolím zanedbejte.');
+  }else parts.push('Ohřev nádoby i únik tepla do okolí zanedbejte.');
   return parts.join(' ');
  }
  function validate(v){

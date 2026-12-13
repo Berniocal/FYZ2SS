@@ -36,13 +36,13 @@ const school=[
  ['K','P',[[12,0,0,4],[10,0,0,2],[15,0,0,8],[20,0,0,15]],
  ["Vozík vjede z podlahy na nájezd a zastaví dřív, než dosáhne vrcholu.", "Míček se po odpalu kutálí do kopce, až se na chvíli zastaví.", "Model vláčku při jízdě z roviny vjede do stoupání a zastaví."]],
  ['P','B',[[0,10,30,20],[0,14,40,24],[0,18,48,25],[0,20,60,25]],
- ["Z lávky pustíme míč, který pak proletí kolem zábradlí o patro níž.", "Z ochozu pustíme míč. Podruhé jeho pohyb zaznamenáme, když mine značku na stěně.", "Při pokusu pustíme tenisový míček z balkonu. Druhý stav zachytí kamera pod balkonem ještě před dopadem."]],
+ ["Z lávky pustíme míč, který pak proletí kolem zábradlí o patro níž.", "Z ochozu pustíme míč. Při pádu mine níže položenou značku na stěně.", "Tenisový míček pustíme z balkonu. Kamerou ho zachytíme pod balkonem ještě před dopadem."]],
  ['K','B',[[12,6,0,3],[16,8,0,5],[20,10,0,8],[15,5,0,6]],
  ["Autíčko vjede z podlahy na rampu. U horní značky ještě jede, ale už pomaleji.", "Míček vyjede z roviny do kopce a ještě za pohybu mine značku ve svahu.", "Prázdný vozík vyjede ze skladu po nájezdu. Kolem značky nahoře projede pomaleji."]],
  ['B','0',[[6,0,3,0],[10,0,5,0],[12,0,4,0],[8,0,10,0]],
  ["Po střeše klouže kus nářadí. Přejede přes okap a po dopadu zůstane ležet.", "Autíčko sjede z police po žlabu a na koberci pod ní zastaví. Na horním konci žlabu už se pohybuje.", "Kus nářadí klouže k okraji střechy. Spadne do měkké zeminy, kde se zastaví."]],
  ['B','K',[[8,20,30,0],[10,25,40,0],[15,30,50,0],[12,24,60,0]],
- ["Z lávky hodíme míč šikmo dolů. Rychlost určíme při hodu i těsně nad zemí.", "Kus ledu sjede ze střechy. Jeho rychlost určíme u okapu a těsně nad zemí.", "Míček sjede po šikmé desce u zábradlí. Druhý údaj platí těsně před tím, než míček dopadne na zem."]],
+ ["Z lávky hodíme míč šikmo dolů. Rychlost určíme při hodu i těsně nad zemí.", "Kus ledu sjede ze střechy. Jeho rychlost určíme u okapu a těsně nad zemí.", "Míček sjede po šikmé desce u zábradlí. Porovnejte okamžik, kdy opustí desku, a okamžik těsně před dopadem."]],
  ['B','P',[[3,0,6,2],[5,0,12,3],[6,0,15,8],[8,0,20,8]],
  ["Krabice s nářadím už klouže po vykládacím žlabu. Na nižší plošině ji zastaví gumová podložka.", "Autíčko vjede z vyššího patra modelové dráhy do klesání. Na spodní plošině zastaví o doraz.", "Kus ledu se sesouvá ze svahu. Na níže položené terase ho zastaví drsný povrch."]],
  ['B','B',[[8,11,8,3],[10,14,12,4],[12,16,18,8],[15,20,22,10]],
@@ -103,9 +103,9 @@ const contexts=[
  ],
  [
   ["Z lávky pustíme gumový míček a změříme jeho rychlost těsně nad zemí.",1800,0.15,[0,12,16,0]],
-  ["Na dvoře upustíme z lešení kus plastové trubky. Druhý údaj platí těsně před dopadem.",1400,0.6,[0,13,16,0]],
+  ["Na dvoře upustíme z lešení kus plastové trubky. Konečný stav posuzujeme těsně před dopadem.",1400,0.6,[0,13,16,0]],
   ["Z horního okna spadne lehký míč. Kamerou snímáme jeho pád až těsně nad zem.",1800,0.2,[0,12,20,0]],
-  ["Z věže spadne šiška. První údaj platí při uvolnění, druhý těsně před dopadem.",1500,0.05,[0,11,25,0]],
+  ["Z věže spadne šiška. Porovnejte její stav při uvolnění a těsně před dopadem.",1500,0.05,[0,11,25,0]],
   ["Z vysokého skladu upadne plastové víko. Rychlost změříme těsně nad podlahou.",1750,1.5,[0,14,23,0]],
   ["V hale zkusíme pustit otevřený deštník z ochozu. Rychlost změříme těsně nad podlahou.",1400,0.5,[0,7,14,0]],
   ["Z vyhlídky spadne gumový tréninkový disk. Rychlost nasnímáme těsně před dopadem na trávu.",1600,0.2,[0,14,18,0]]
@@ -135,7 +135,7 @@ const contexts=[
   ["Gumový tréninkový kotouč klouže z podlahy na šikmou dráhu. U značky se ještě nezastavil.",1600,0.4,[8,3,0,2]],
   ["Dřevěný špalek vyklouzne z rovného stolu na šikmou fošnu a projede kolem značky nad stolem.",1700,1,[7,3,0,1.5]],
   ["Cyklista před kopcem přestane šlapat. U značky ve stoupání ještě jede. Ohřev kola a jezdce uvažujte dohromady.",3500,75],
-  ["U zkušebního nájezdu se ocelový kluzák přehoupne z roviny do stoupání. Druhá značka ho zastihne za pohybu.",460,2,[8,4,0,1.5]]
+  ["Ocelový kluzák přejede z rovné dráhy do stoupání. Kolem značky nahoře projede ještě za pohybu.",460,2,[8,4,0,1.5]]
  ],
  [
   ["Přepravka sjede z horní plošiny a dole se zastaví na gumové rohoži. Na začátku už klouže.",1750,3],
@@ -148,12 +148,12 @@ const contexts=[
  ],
  [
   ["Z vyhlídky hodíme gumový míček dolů. Jeho rychlost změříme ještě těsně nad zemí.",1800,0.2],
-  ["Z kovového skluzu na stavbě vyletí kus plastové trubky. Druhý údaj platí těsně nad zemí.",1400,0.6],
+  ["Z kovového skluzu vyletí kus plastové trubky. Porovnejte okamžik, kdy opustí skluz, a stav těsně nad zemí.",1400,0.6],
   ["Otevřené plastové víko strhne vítr z vysokého skladu. Porovnejte okamžik, kdy opustilo okraj, a stav těsně nad zemí.",1750,1.5],
-  ["Z vyšší lávky odhodíme látkový míček dolů na trávník. Druhou rychlost změříme těsně před dopadem.",1400,0.12],
-  ["Gumový tréninkový disk vyletí z nakloněné dráhy na ochozu. Sledujeme jeho let do okamžiku těsně nad podlahou.",1600,0.25,[8,16,20,0]],
+  ["Z vyšší lávky hodíme látkový míček směrem k trávníku. Konečný stav posuzujeme těsně před dopadem.",1400,0.12],
+  ["Gumový tréninkový disk vyletí z nakloněné dráhy na ochozu. Porovnejte jeho stav při opuštění dráhy a těsně nad podlahou.",1600,0.25,[8,16,20,0]],
   ["Kus ledu opustí okraj střešního skluzu a letí k zemi. Rychlost změříme u okraje a těsně před dopadem.",2100,1.4,[8,17,17,0]],
-  ["Ze zkušebního žlabu vypadne lehká gumová koule. Druhá kamera ji zabere těsně nad pískem.",1800,0.3,[7,16,16,0]]
+  ["Ze zkušebního žlabu vyletí lehká gumová koule. Kamerou ji zachytíme těsně před dopadem do písku.",1800,0.3,[7,16,16,0]]
  ],
  [
   ["Dřevěný špalek klouže po žlabu a na nižší lávce narazí do zarážky, která ho zastaví.",1700,1.5],

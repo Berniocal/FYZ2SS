@@ -27,6 +27,7 @@ Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejpr
 - Před nasazením zkontroluj skutečné zobrazené zadání, blokování dopočitatelných veličin, obnovu výběru po odškrtnutí, oba režimy, vlastní hodnoty a zobrazení na mobilu.
 
 ## Vnitřní energie a teplo
+- V kalorimetrii přiřaď hmotnost přímo vodě, oleji nebo vzorku, nikdy nádobě či odměrce s obsahem. Kalorimetr charakterizuj tepelnou kapacitou, ne hmotností nádoby. V dalších úlohách pojmenuj součást nebo okamžik přímo; neodkazuj na první či druhý údaj, protože výběr známých se mění.
 - V zadání střídej rychlost tělesa v m/s a km/h, měrnou tepelnou kapacitu v J/(kg·K) a kJ/(kg·K); tíhové zrychlení je vždy v m/s². U použité varianty ukaž potřebný převod před dosazením a ověř řešení ze skutečně zadaných hodnot. Generované teploty a teplotní rozdíly vybírej jako přehledné vstupy, zpravidla s nejvýše dvěma desetinnými místy (např. 0,85 K). Stejnou hodnotu dej do zadání, pole i výpočtu; u drobných změn zachovej nenulovou hodnotu a nepřekračuj fyzikální mez. Ruční hodnotu uživatele tímto pravidlem nepřepisuj.
 - Rozdělení energie na těleso a okolí je volitelné, výchozí stav je vypnuto. Bez něj není podíl v zadání, dlaždicích, přehledu vzorců ani výpočtu; řeší se idealizovaný případ, kdy celý úbytek mechanické energie ohřeje těleso. S rozšířením ověř i dopočet druhého podílu. Testuj oba stavy a oba způsoby řešení.
 

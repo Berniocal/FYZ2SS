@@ -45,16 +45,16 @@ function story(known,show,scene){
  const p=presets[Number(scene)]??presets[0];
  const has=k=>known.includes(k);
  const parts=[p.intro],duration=has('tau')?'za '+show('tau'):'';
- if(has('S')&&has('d'))parts.push('Tato část má plochu '+show('S')+' a tloušťku '+show('d')+'.');
- else if(has('S'))parts.push('Sledujeme část o ploše '+show('S')+'.');
+ if(has('S')&&has('d'))parts.push('Vrstva, kterou prochází teplo, má plochu '+show('S')+' a tloušťku '+show('d')+'.');
+ else if(has('S'))parts.push('Teplo prochází plochou '+show('S')+'.');
  else if(has('d'))parts.push('Vrstva má tloušťku '+show('d')+'.');
  if(has('lambda'))parts.push('Součinitel tepelné vodivosti je '+show('lambda')+'.');
  if(has('dT')&&has('Q')){
-  parts.push('Při stálém rozdílu teplot '+show('dT')+' prošlo vrstvou '+(duration?duration+' ':'')+show('Q')+' tepla.');
+  parts.push('Při stálém rozdílu teplot povrchů '+show('dT')+' prošlo vrstvou '+(duration?duration+' ':'')+show('Q')+' tepla.');
  }else{
-  if(has('dT'))parts.push('Teploty na obou stranách se'+(duration?' po dobu '+show('tau'):' během měření')+' liší o '+show('dT')+'.');
-  else if(has('Q'))parts.push('Vrstvou prošlo '+(duration?duration+' ':'')+show('Q')+' tepla. Teploty na obou stranách jsou stálé.');
-  else parts.push(duration?'Teploty na obou stranách se po dobu '+show('tau')+' nemění.':'Teploty na obou stranách jsou stálé.');
+  if(has('dT'))parts.push('Teploty obou povrchů vrstvy se'+(duration?' po dobu '+show('tau'):' během měření')+' liší o '+show('dT')+'.');
+  else if(has('Q'))parts.push('Vrstvou prošlo '+(duration?duration+' ':'')+show('Q')+' tepla. Teploty obou povrchů vrstvy jsou stálé.');
+  else parts.push(duration?'Teploty obou povrchů vrstvy se po dobu '+show('tau')+' nemění.':'Teploty obou povrchů vrstvy jsou stálé.');
  }
  return parts.join(' ');
 }
